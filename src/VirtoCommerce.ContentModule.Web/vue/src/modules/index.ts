@@ -9,7 +9,7 @@ import "./styles.css";
 // The AngularJS module adds a CMS widget to the store blade; same here, by blade name.
 registerExternalWidget({
   id: "StoreContent",
-  title: "Content",
+  title: "CONTENT.WIDGETS.STORE_CONTENT",
   component: markRaw(StoreContentWidget),
   targetBlades: ["StoreDetails"],
   // not on the "New store" blade (no param): there is no saved store to have content yet
@@ -19,12 +19,12 @@ registerExternalWidget({
 // a site page's widgets: its files (when the Page Builder's pages are the page's content, else the files are) and settings
 registerExternalWidget({
   id: "SiteFiles",
-  title: "Files",
+  title: "CONTENT.SITE_TAB.FILES",
   component: SiteFilesWidget,
   targetBlades: ["SiteDetails"],
   isVisible: () => !!getBladeConfig("PageBuilderPages"),
 });
-registerExternalWidget({ id: "SiteSettings", title: "Settings", component: SiteSettingsWidget, targetBlades: ["SiteDetails"] });
+registerExternalWidget({ id: "SiteSettings", title: "CONTENT.PAGES.SITE_SETTINGS.TITLE", component: SiteSettingsWidget, targetBlades: ["SiteDetails"] });
 
 export default defineAppModule({
   blades,

@@ -165,12 +165,13 @@ async function addTheme() {
 }
 
 async function rename(theme: ContentFile) {
-  const name = await askName(t("CONTENT.PAGES.FILES.RENAME"), theme.name);
-  if (!name || name === theme.name) return;
-  await closeChildren();
-  await run(async () => {
-    await (await clients.content()).moveContent("themes", storeId.value, theme.relativeUrl, `/${name}`);
-    if (theme.name === activeTheme.value) await setStoreDefaultTheme(clients, storeId.value, name);
+  await closeChildren(async () => {
+    const name = await askName(t("CONTENT.PAGES.FILES.RENAME"), theme.name);
+    if (!name || name === theme.name) return;
+    await run(async () => {
+      await (await clients.content()).moveContent("themes", storeId.value, theme.relativeUrl, `/${name}`);
+      if (theme.name === activeTheme.value) await setStoreDefaultTheme(clients, storeId.value, name);
+    });
   });
 }
 
@@ -178,15 +179,17 @@ async function setActive(theme: ContentFile) {
   await run(() => setStoreDefaultTheme(clients, storeId.value, theme.name!));
 }
 
+// an open theme with unsaved changes is asked about first; kept open, nothing is deleted
 async function remove(theme: ContentFile) {
   const message = t(themes.value.length > 1 ? "CONTENT.ALERTS.DELETE_THEME" : "CONTENT.ALERTS.DELETE_LAST_THEME", {
     name: theme.name,
   });
-  if (!(await showConfirmation(message))) return;
-  await closeChildren();
-  await run(async () => {
-    await (await clients.content()).deleteContent("themes", storeId.value, [theme.relativeUrl!]);
-    if (theme.name === activeTheme.value) await setStoreDefaultTheme(clients, storeId.value, "");
+  await closeChildren(async () => {
+    if (!(await showConfirmation(message))) return;
+    await run(async () => {
+      await (await clients.content()).deleteContent("themes", storeId.value, [theme.relativeUrl!]);
+      if (theme.name === activeTheme.value) await setStoreDefaultTheme(clients, storeId.value, "");
+    });
   });
 }
 
