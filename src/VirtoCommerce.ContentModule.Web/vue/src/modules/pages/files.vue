@@ -53,12 +53,11 @@
         :title="$t('CONTENT.PAGES.FILES.COLUMNS.STATUS')"
       >
         <template #body="{ data }">
-          <div
+          <VcStatus
             v-if="!isFolder(data)"
-            class="tw-inline-flex"
+            :variant="publishState(data).variant"
+            >{{ publishState(data).label }}</VcStatus
           >
-            <VcStatus :variant="publishState(data).variant">{{ publishState(data).label }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
       <VcColumn

@@ -27,12 +27,11 @@
         :title="$t('CONTENT.PAGES.THEMES.COLUMNS.STATUS')"
       >
         <template #body="{ data }">
-          <div
+          <VcStatus
             v-if="data.name === activeTheme"
-            class="tw-inline-flex"
+            variant="success"
+            >{{ $t("CONTENT.PAGES.THEMES.ACTIVE") }}</VcStatus
           >
-            <VcStatus variant="success">{{ $t("CONTENT.PAGES.THEMES.ACTIVE") }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
       <VcColumn
