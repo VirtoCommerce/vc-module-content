@@ -198,9 +198,8 @@ function preview() {
 
 const { loading: deleteLoading, action: deletePage } = useAsync(async () => {
   await (await clients.content()).deleteContent(contentType.value, storeId.value, [relativeUrl.value!]);
-  form.setBaseline();
   await reloadParent();
-  await closeSelf();
+  await closeSelf({ force: true });
 });
 
 const loading = useLoading(loadLoading, saveLoading, publishLoading, deleteLoading);

@@ -53,12 +53,11 @@
         :title="$t('CONTENT.PAGES.FILES.COLUMNS.STATUS')"
       >
         <template #body="{ data }">
-          <div
+          <VcStatus
             v-if="!isFolder(data)"
-            class="tw-inline-flex"
+            :variant="publishState(data).variant"
+            >{{ publishState(data).label }}</VcStatus
           >
-            <VcStatus :variant="publishState(data).variant">{{ publishState(data).label }}</VcStatus>
-          </div>
         </template>
       </VcColumn>
       <VcColumn
@@ -123,6 +122,8 @@ import {
   usePermissions,
   usePopup,
   notification,
+  absoluteUrl,
+  downloadFile,
   type GlobalFilterConfig,
   type IBladeToolbar,
 } from "@vc-shell/framework";
@@ -287,11 +288,12 @@ async function reloadAll() {
   await Promise.all([load(), callParent("reload").catch(() => undefined)]);
 }
 
-function navigate(url: string) {
-  closeChildren();
-  folderUrl.value = url;
-  searchValue.value = undefined;
-  load();
+async function navigate(url: string) {
+  await closeChildren(async () => {
+    folderUrl.value = url;
+    searchValue.value = undefined;
+    await load();
+  });
 }
 
 // a designed page opens in the Page Builder's designer
@@ -362,15 +364,17 @@ async function duplicate(item: ContentFile) {
   await run((client) => client.copyFile(contentType.value, storeId.value, item.relativeUrl));
 }
 
+// an open file with unsaved changes is asked about first; kept open, nothing is deleted
 async function remove(list: ContentFile[]) {
   if (!list.length) return;
   const message =
     isBlogsRoot.value && list.some(isFolder)
       ? t("CONTENT.ALERTS.DELETE_BLOGS", { count: list.length })
       : t("CONTENT.ALERTS.DELETE_FILES", { count: list.length });
-  if (!(await showConfirmation(message))) return;
-  await closeChildren();
-  await run((client) => client.deleteContent(contentType.value, storeId.value, list.map((x) => x.relativeUrl!)));
+  await closeChildren(async () => {
+    if (!(await showConfirmation(message))) return;
+    await run((client) => client.deleteContent(contentType.value, storeId.value, list.map((x) => x.relativeUrl!)));
+  });
 }
 
 type ContentApi = Awaited<ReturnType<typeof clients.content>>;
@@ -422,10 +426,7 @@ function move(list: ContentFile[]) {
 }
 
 function download(item: ContentFile) {
-  const link = document.createElement("a");
-  link.href = item.url!;
-  link.download = undraft(item.name) ?? "download";
-  link.click();
+  downloadFile({ url: absoluteUrl(item.url!), name: undraft(item.name) ?? "download" });
 }
 
 async function copyUrl(item: ContentFile) {

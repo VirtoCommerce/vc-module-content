@@ -92,9 +92,8 @@ const { loading: saveLoading, action: save } = useAsync(async () => {
 
 const { loading: deleteLoading, action: deleteFile } = useAsync(async () => {
   await (await clients.content()).deleteContent("themes", storeId.value, [file.value!.relativeUrl!]);
-  form.setBaseline();
   await callParent("reload").catch(() => undefined);
-  await closeSelf();
+  await closeSelf({ force: true });
 });
 
 const loading = useLoading(loadLoading, saveLoading, deleteLoading);

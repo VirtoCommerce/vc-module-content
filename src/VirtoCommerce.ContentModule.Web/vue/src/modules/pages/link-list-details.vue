@@ -233,9 +233,8 @@ async function removeLinks() {
 
 const { loading: deleteLoading, action: deleteList } = useAsync(async () => {
   await (await clients.menu()).deleteMenuLinkLists(storeId.value, [item.value.id!]);
-  form.setBaseline();
   await reloadParent();
-  await closeSelf();
+  await closeSelf({ force: true });
 });
 
 const loading = useLoading(loadLoading, saveLoading, deleteLoading);
