@@ -97,9 +97,8 @@ const { loading: saveLoading, action: save } = useAsync(async () => {
 
 const { loading: deleteLoading, action: deleteBlog } = useAsync(async () => {
   await (await clients.content()).deleteContent("blogs", storeId.value, [`/${folder.value!.name}`]);
-  form.setBaseline();
   await callParent("reload").catch(() => undefined);
-  await closeSelf();
+  await closeSelf({ force: true });
 });
 
 const loading = useLoading(loadLoading, saveLoading, deleteLoading);
