@@ -54,8 +54,8 @@ public class ContentFileResponseTests
 
     private static void AssertSandboxed(HttpResponse response)
     {
-        Assert.Equal("nosniff", response.Headers["X-Content-Type-Options"]);
-        Assert.Equal("sandbox", response.Headers["Content-Security-Policy"]);
+        Assert.Equal("nosniff", response.Headers.XContentTypeOptions);
+        Assert.Equal("sandbox", response.Headers.ContentSecurityPolicy);
     }
 
     private static (ContentController, HttpResponse) CreateController(string relativeUrl)

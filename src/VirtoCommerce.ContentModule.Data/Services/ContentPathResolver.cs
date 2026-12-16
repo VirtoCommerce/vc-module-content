@@ -49,12 +49,10 @@ namespace VirtoCommerce.ContentModule.Data.Services
 
         private string GetContentPathFromMappings(string contentType, string storeId, string themeName)
         {
-            if (contentType.IsNullOrEmpty() || _options.PathMappings.IsNullOrEmpty() || !_options.PathMappings.ContainsKey(contentType))
+            if (contentType.IsNullOrEmpty() || _options.PathMappings.IsNullOrEmpty() || !_options.PathMappings.TryGetValue(contentType, out var mapping))
             {
                 return null;
             }
-
-            var mapping = _options.PathMappings[contentType];
 
             var parts = mapping.Select(x => x switch
             {
