@@ -18,6 +18,16 @@ The Virto Commerce Content module is a  Content Management System. The Content m
 * Link lists management
 * Manage documents in markdown format
 
+## Content folders
+
+Content is stored per content type and store under the configured content root:
+
+* `themes`: `Themes/{storeId}/`
+* `pages`: `Pages/{storeId}/`
+* `blogs`: `Pages/{storeId}/blogs/`
+
+Other content types need a `Content:PathMappings` entry; a content type without a folder is rejected. Store ids and theme names are folder names and cannot contain `.` or `..` segments (store ids cannot contain `/` either). The file system provider keeps every content folder inside its `RootPath`.
+
 ## Documentation
 
 * [Content module user documentation](https://docs.virtocommerce.org/platform/user-guide/content/overview/)
