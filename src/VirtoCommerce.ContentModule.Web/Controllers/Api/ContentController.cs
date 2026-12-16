@@ -150,13 +150,13 @@ public class ContentController(
             if (await contentService.ItemExistsAsync(contentType, storeId, draftUrl))
             {
                 var result = await contentService.GetItemStreamAsync(contentType, storeId, draftUrl);
-                return File(result, MimeTypeResolver.ResolveContentType(relativeUrl));
+                return SandboxedContentFile(result, relativeUrl);
             }
             var sourceUrl = publishingService.GetRelativeDraftUrl(relativeUrl, false);
             if (await contentService.ItemExistsAsync(contentType, storeId, sourceUrl))
             {
                 var result = await contentService.GetItemStreamAsync(contentType, storeId, sourceUrl);
-                return File(result, MimeTypeResolver.ResolveContentType(relativeUrl));
+                return SandboxedContentFile(result, relativeUrl);
             }
         }
         else
@@ -165,11 +165,29 @@ public class ContentController(
             if (await contentService.ItemExistsAsync(contentType, storeId, relativeUrl))
             {
                 var result = await contentService.GetItemStreamAsync(contentType, storeId, relativeUrl);
-                return File(result, MimeTypeResolver.ResolveContentType(relativeUrl));
+                return SandboxedContentFile(result, relativeUrl);
             }
         }
         return NotFound();
     }
+
+    // A content file is returned for editors and previews, never as a document of the platform's origin:
+    // no MIME sniffing, no script, and HTML/SVG/XML only as a download
+    private FileStreamResult SandboxedContentFile(Stream stream, string relativeUrl)
+    {
+        var contentType = MimeTypeResolver.ResolveContentType(relativeUrl);
+
+        Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
+        Response.Headers[HeaderNames.ContentSecurityPolicy] = "sandbox";
+
+        var isActiveDocument = _activeDocumentTypes.Any(x => contentType?.Contains(x, StringComparison.OrdinalIgnoreCase) == true);
+
+        return isActiveDocument
+            ? File(stream, contentType, Path.GetFileName(relativeUrl))
+            : File(stream, contentType);
+    }
+
+    private static readonly string[] _activeDocumentTypes = ["html", "svg", "xml", "javascript"];
 
     /// <summary>
     ///     Search content items in specified folder and using search keyword

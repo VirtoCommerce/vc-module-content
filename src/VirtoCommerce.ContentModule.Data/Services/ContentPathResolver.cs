@@ -1,9 +1,11 @@
+using System;
 using System.Linq;
 using Microsoft.Extensions.Options;
 using VirtoCommerce.ContentModule.Core;
 using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.Platform.Core.Common;
+using VirtoCommerce.Platform.Core.Exceptions;
 using VirtoCommerce.StoreModule.Core.Model;
 using VirtoCommerce.StoreModule.Core.Services;
 
@@ -22,18 +24,35 @@ namespace VirtoCommerce.ContentModule.Data.Services
 
         public string GetContentBasePath(string contentType, string storeId, string themeName = null)
         {
+            // the store id and the theme name become folder names: they must not step out of their folder
+            ValidatePathSegment(storeId, nameof(storeId), allowSlash: false);
+            ValidatePathSegment(themeName, nameof(themeName), allowSlash: true);
+
             return GetContentPathFromMappings(contentType, storeId, themeName)
-                ?? GetDefaultContentPath(contentType, storeId);
+                ?? GetDefaultContentPath(contentType, storeId)
+                ?? throw new PlatformException($"Unknown content type '{contentType}'.");
+        }
+
+        private static void ValidatePathSegment(string value, string name, bool allowSlash)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return;
+            }
+
+            var segments = value.Split('/');
+            if (value.Contains('\\') || (!allowSlash && segments.Length > 1) || segments.Any(x => x is "." or ".."))
+            {
+                throw new PlatformException($"Invalid {name} '{value}'.");
+            }
         }
 
         private string GetContentPathFromMappings(string contentType, string storeId, string themeName)
         {
-            if (_options.PathMappings.IsNullOrEmpty() || !_options.PathMappings.ContainsKey(contentType))
+            if (contentType.IsNullOrEmpty() || _options.PathMappings.IsNullOrEmpty() || !_options.PathMappings.TryGetValue(contentType, out var mapping))
             {
                 return null;
             }
-
-            var mapping = _options.PathMappings[contentType];
 
             var parts = mapping.Select(x => x switch
             {
@@ -53,10 +72,11 @@ namespace VirtoCommerce.ContentModule.Data.Services
                 _ when contentType.EqualsIgnoreCase(ContentConstants.ContentTypes.Themes) => "Themes/" + storeId,
                 _ when contentType.EqualsIgnoreCase(ContentConstants.ContentTypes.Pages) => "Pages/" + storeId,
                 _ when contentType.EqualsIgnoreCase(ContentConstants.ContentTypes.Blogs) => $"Pages/{storeId}/{ContentConstants.ContentTypes.Blogs}",
-                _ => string.Empty
+                // an unknown content type has no folder; an empty base path would expose the whole content root
+                _ => null,
             };
 
-            return retVal + "/";
+            return retVal == null ? null : retVal + "/";
         }
 
         private string GetThemeName(string storeId, string themeName)
