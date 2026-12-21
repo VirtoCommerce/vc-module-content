@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Microsoft.Extensions.Options;
 using VirtoCommerce.ContentModule.Core;
+using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.Platform.Core.Common;
@@ -30,7 +31,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
 
             return GetContentPathFromMappings(contentType, storeId, themeName)
                 ?? GetDefaultContentPath(contentType, storeId)
-                ?? throw new PlatformException($"Unknown content type '{contentType}'.");
+                ?? throw new UnknownContentTypeException(contentType);
         }
 
         private static void ValidatePathSegment(string value, string name, bool allowSlash)
@@ -43,7 +44,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
             var segments = value.Split('/');
             if (value.Contains('\\') || (!allowSlash && segments.Length > 1) || segments.Any(x => x is "." or ".."))
             {
-                throw new PlatformException($"Invalid {name} '{value}'.");
+                throw new ContentPathException($"Invalid {name} '{value}'.");
             }
         }
 

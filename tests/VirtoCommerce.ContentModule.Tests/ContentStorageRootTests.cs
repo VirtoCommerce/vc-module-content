@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using Moq;
 using VirtoCommerce.AssetsModule.Core.Services;
+using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Data.Services;
 using VirtoCommerce.ContentModule.FileSystem;
@@ -61,7 +62,7 @@ public sealed class ContentStorageRootTests : IDisposable
     {
         var resolver = CreateResolver();
 
-        Assert.Throws<PlatformException>(() => resolver.GetContentBasePath(contentType, "Store1"));
+        Assert.Throws<UnknownContentTypeException>(() => resolver.GetContentBasePath(contentType, "Store1"));
     }
 
     [Theory]
@@ -73,7 +74,7 @@ public sealed class ContentStorageRootTests : IDisposable
     {
         var resolver = CreateResolver();
 
-        Assert.Throws<PlatformException>(() => resolver.GetContentBasePath("themes", storeId));
+        Assert.Throws<ContentPathException>(() => resolver.GetContentBasePath("themes", storeId));
     }
 
     [Theory]
@@ -83,7 +84,7 @@ public sealed class ContentStorageRootTests : IDisposable
     {
         var resolver = CreateResolver(new Dictionary<string, string[]> { ["themes"] = ["Themes", "_storeId", "_theme"] });
 
-        Assert.Throws<PlatformException>(() => resolver.GetContentBasePath("themes", "Store1", themeName));
+        Assert.Throws<ContentPathException>(() => resolver.GetContentBasePath("themes", "Store1", themeName));
     }
 
     [Fact]
@@ -124,7 +125,7 @@ public sealed class ContentStorageRootTests : IDisposable
     [InlineData("../")]
     public void CreateProvider_BasePathOutsideTheContentRoot_IsRejected(string basePath)
     {
-        Assert.Throws<PlatformException>(() => CreateFactory().CreateProvider(basePath));
+        Assert.Throws<ContentPathException>(() => CreateFactory().CreateProvider(basePath));
     }
 
     private static ContentPathResolver CreateResolver(IDictionary<string, string[]> pathMappings = null)

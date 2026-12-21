@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Net.Http.Headers;
 using VirtoCommerce.ContentModule.Core;
+using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.ContentModule.Core.Extensions;
 using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Core.Search;
@@ -31,6 +32,7 @@ using Permissions = VirtoCommerce.ContentModule.Core.ContentConstants.Security.P
 namespace VirtoCommerce.ContentModule.Web.Controllers.Api;
 
 [Route("api/content/{contentType}/{storeId}")]
+[ContentPathExceptionFilter]
 public class ContentController(
             IContentStatisticService contentStats,
             IContentService contentService,
@@ -448,6 +450,11 @@ public class ContentController(
                     retVal.Add(file);
                 }
             }
+        }
+        catch (ContentPathException)
+        {
+            // answered like on every other content endpoint
+            throw;
         }
         catch (PlatformException ex)
         {

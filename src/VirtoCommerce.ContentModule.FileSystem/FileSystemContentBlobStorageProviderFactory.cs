@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 using VirtoCommerce.AssetsModule.Core.Services;
 using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.Platform.Core.Events;
-using VirtoCommerce.Platform.Core.Exceptions;
+using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.Platform.Core.Extensions;
 
 namespace VirtoCommerce.ContentModule.FileSystem
@@ -57,7 +57,7 @@ namespace VirtoCommerce.ContentModule.FileSystem
             if (!string.Equals(storagePath.TrimEnd(Path.DirectorySeparatorChar), root, PathComparison) &&
                 !storagePath.StartsWith(root + Path.DirectorySeparatorChar, PathComparison))
             {
-                throw new PlatformException($"Invalid content path '{basePath}'.");
+                throw new ContentPathException($"Invalid content path '{basePath}'.");
             }
 
             return storagePath;
