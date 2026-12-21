@@ -70,6 +70,9 @@ public sealed class ContentStorageRootTests : IDisposable
     [InlineData("../Store2")]
     [InlineData("Store1/../../x")]
     [InlineData(@"..\Store2")]
+    [InlineData("..%2F..")]
+    [InlineData("%2E%2E")]
+    [InlineData("Store1%5C..")]
     public void GetContentBasePath_StoreIdWithPathParts_IsRejected(string storeId)
     {
         var resolver = CreateResolver();

@@ -41,11 +41,17 @@ namespace VirtoCommerce.ContentModule.Data.Services
                 return;
             }
 
-            var segments = value.Split('/');
-            if (value.Contains('\\') || (!allowSlash && segments.Length > 1) || segments.Any(x => x is "." or ".."))
+            // the value may still be URL-encoded (%2F, %5C, %2E): a storage provider can decode it later
+            if (!IsValidPathSegment(value, allowSlash) || !IsValidPathSegment(Uri.UnescapeDataString(value), allowSlash))
             {
                 throw new ContentPathException($"Invalid {name} '{value}'.");
             }
+        }
+
+        private static bool IsValidPathSegment(string value, bool allowSlash)
+        {
+            var segments = value.Split('/');
+            return !value.Contains('\\') && (allowSlash || segments.Length == 1) && !segments.Any(x => x is "." or "..");
         }
 
         private string GetContentPathFromMappings(string contentType, string storeId, string themeName)
