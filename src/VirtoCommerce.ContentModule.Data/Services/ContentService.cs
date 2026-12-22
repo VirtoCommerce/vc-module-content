@@ -177,6 +177,9 @@ namespace VirtoCommerce.ContentModule.Data.Services
         {
             var fileName = HttpUtility.UrlDecode(Path.GetFileName(srcUrl));
 
+            // check the content type and the store first: nothing is downloaded for a folder that cannot be resolved
+            _ = GetStorageProvider(contentType, storeId);
+
             var client = _httpClientFactory.CreateClient();
             await using var content = await client.GetStreamAsync(srcUrl);
 

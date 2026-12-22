@@ -5,6 +5,7 @@ using VirtoCommerce.AssetsModule.Core.Services;
 using VirtoCommerce.ContentModule.Azure;
 using VirtoCommerce.Platform.Core.Events;
 using VirtoCommerce.Platform.Core.Exceptions;
+using VirtoCommerce.ContentModule.Core.Exceptions;
 using Xunit;
 
 namespace VirtoCommerce.ContentModule.Tests
@@ -25,7 +26,7 @@ namespace VirtoCommerce.ContentModule.Tests
 
             // An absolute URL whose first path segment names a DIFFERENT container must not
             // be honoured - otherwise a request parameter selects the storage container.
-            Assert.Throws<PlatformException>(() =>
+            Assert.Throws<ContentPathException>(() =>
                 provider.NormalizeUrl("http://attacker.invalid/othercontainer/vault/"));
         }
 
