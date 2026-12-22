@@ -18,6 +18,20 @@ The Virto Commerce Content module is a  Content Management System. The Content m
 * Link lists management
 * Manage documents in markdown format
 
+## Content folders
+
+Content is stored per content type and store under the configured content root:
+
+* `themes`: `Themes/{storeId}/`
+* `pages`: `Pages/{storeId}/`
+* `blogs`: `Pages/{storeId}/blogs/`
+
+Other content types need a `Content:PathMappings` entry; a content type without a folder is rejected. Store ids and theme names are folder names and cannot contain `.` or `..` segments (store ids cannot contain `/` either). The file system provider keeps every content folder inside its `RootPath`.
+
+The content API answers a content type without a folder with `404 Not Found`, and an invalid store id, theme name or file path with `400 Bad Request`, on every endpoint.
+
+Files read through `GET api/content/{contentType}/{storeId}?relativeUrl=` are returned with `X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`; HTML, SVG and XML files are returned as a download. Editors read them through the API and image previews keep working. Files served directly from the file system content folder (`/cms-content`) get the same headers from the platform.
+
 ## Documentation
 
 * [Content module user documentation](https://docs.virtocommerce.org/platform/user-guide/content/overview/)

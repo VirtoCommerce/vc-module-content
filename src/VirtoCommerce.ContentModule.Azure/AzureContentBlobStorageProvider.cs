@@ -10,7 +10,7 @@ using VirtoCommerce.AzureBlobAssetsModule.Core;
 using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.Platform.Core.Events;
-using VirtoCommerce.Platform.Core.Exceptions;
+using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.Platform.Core.Extensions;
 
 [assembly: InternalsVisibleTo("VirtoCommerce.ContentModule.Tests")]
@@ -138,7 +138,7 @@ namespace VirtoCommerce.ContentModule.Azure
             if (!normalized.Equals(root, StringComparison.OrdinalIgnoreCase) &&
                 !normalized.StartsWith(root + "/", StringComparison.OrdinalIgnoreCase))
             {
-                throw new PlatformException($"Access to '{normalizedUrl}' is outside the configured content root '{_options.RootPath}'.");
+                throw new ContentPathException($"Access to '{normalizedUrl}' is outside the configured content root '{_options.RootPath}'.");
             }
         }
     }
