@@ -4,7 +4,7 @@
   <version>3.1006.2</version>
   <version-tag />
 
-  <platformVersion>3.1076.13</platformVersion>
+  <platformVersion>3.1076.28</platformVersion>
   <dependencies>
     <dependency id="VirtoCommerce.Assets" version="3.1010.0" />
     <dependency id="VirtoCommerce.AzureBlobAssets" version="3.1009.0" />
