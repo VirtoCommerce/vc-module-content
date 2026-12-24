@@ -3,14 +3,15 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using System.Web;
 using Microsoft.Extensions.Options;
 using VirtoCommerce.AssetsModule.Core.Assets;
 using VirtoCommerce.AssetsModule.Core.Services;
 using VirtoCommerce.AzureBlobAssetsModule.Core;
+using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.Platform.Core.Events;
-using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.Platform.Core.Extensions;
 
 [assembly: InternalsVisibleTo("VirtoCommerce.ContentModule.Tests")]
@@ -110,7 +111,9 @@ namespace VirtoCommerce.ContentModule.Azure
                 // we need another function to get blobs by full url
                 if (url.IsAbsoluteUrl())
                 {
-                    result = Uri.UnescapeDataString(new Uri(url).AbsolutePath);
+                    var uri = new Uri(url);
+                    EnsureNameIsNotCut(uri);
+                    result = Uri.UnescapeDataString(uri.AbsolutePath);
                 }
                 else
                 {
@@ -123,6 +126,26 @@ namespace VirtoCommerce.ContentModule.Azure
                 EnsureWithinConfiguredRoot(result);
             }
             return result;
+        }
+
+        // A file name may hold a '#' or '?', and a listed url has it unescaped. The path ends there, so it names
+        // the file's folder, or other files whose names start the same way: a delete or a move would take those.
+        private void EnsureNameIsNotCut(Uri uri)
+        {
+            if (uri.Fragment.Length > 0 || (uri.Query.Length > 0 && !IsStorageQuery(uri.Query)))
+            {
+                throw new ContentPathException($"The url '{uri.GetLeftPart(UriPartial.Path)}' is cut at an unescaped '#' or '?', so it does not name a file or a folder.");
+            }
+        }
+
+        // StartsWith: the content API appends "-draft" to a url to find its draft
+        private bool IsStorageQuery(string query)
+        {
+            var publicUrl = _options.PublicUrl ?? string.Empty;
+            var publicQueryStart = publicUrl.IndexOf('?');
+
+            return HttpUtility.ParseQueryString(query)["sig"] != null ||
+                (publicQueryStart >= 0 && query.StartsWith(publicUrl[publicQueryStart..], StringComparison.Ordinal));
         }
 
         private void EnsureWithinConfiguredRoot(string normalizedUrl)

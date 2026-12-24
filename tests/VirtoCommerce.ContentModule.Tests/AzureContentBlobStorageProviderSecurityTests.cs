@@ -3,9 +3,9 @@ using Microsoft.Extensions.Options;
 using Moq;
 using VirtoCommerce.AssetsModule.Core.Services;
 using VirtoCommerce.ContentModule.Azure;
+using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.Platform.Core.Events;
 using VirtoCommerce.Platform.Core.Exceptions;
-using VirtoCommerce.ContentModule.Core.Exceptions;
 using Xunit;
 
 namespace VirtoCommerce.ContentModule.Tests
@@ -52,13 +52,41 @@ namespace VirtoCommerce.ContentModule.Tests
             Assert.Contains(ConfiguredContainer, result, StringComparison.OrdinalIgnoreCase);
         }
 
-        private static AzureContentBlobStorageProvider BuildProvider(string rootPath)
+        [Theory]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/#1.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?1.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/a#1.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/a?1.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=2022-11-02&sig=c2ln#1.md")]
+        [InlineData("https://cdn.example.net/cms/pages/?v=1#1.md")]
+        public void NormalizeUrl_WithUnescapedHashOrQuestionMarkInName_IsRejected(string url)
+        {
+            var provider = BuildProvider(ConfiguredContainer, publicUrl: "https://cdn.example.net/?v=1");
+
+            // Cut at the '#' or '?', the url would name the folder, or other files whose names start the same way
+            Assert.Throws<ContentPathException>(() => provider.NormalizeUrl(url));
+        }
+
+        [Theory]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=2022-11-02&sig=c2ln")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=2022-11-02&sig=c2ln-draft")]
+        [InlineData("https://cdn.example.net/cms/pages/?v=1")]
+        [InlineData("https://cdn.example.net/cms/pages/?v=1-draft")]
+        public void NormalizeUrl_WithSasOrPublicUrlQuery_IsTheFolder(string url)
+        {
+            var provider = BuildProvider(ConfiguredContainer, publicUrl: "https://cdn.example.net/?v=1");
+
+            Assert.Equal("/cms/pages/", provider.NormalizeUrl(url));
+        }
+
+        private static AzureContentBlobStorageProvider BuildProvider(string rootPath, string publicUrl = null)
         {
             var options = Options.Create(new AzureContentBlobOptions
             {
                 // Parsed but never connected to - NormalizeUrl performs no network I/O.
                 ConnectionString = "UseDevelopmentStorage=true",
                 RootPath = rootPath,
+                PublicUrl = publicUrl,
             });
 
             var fileExtensionService = new Mock<IFileExtensionService>();
