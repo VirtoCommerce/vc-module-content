@@ -99,6 +99,8 @@ export async function setStoreDefaultTheme(clients: ReturnType<typeof useContent
 // ---- files ----
 
 export const trimSlashes = (value?: string) => (value ?? "").replace(/^\/+|\/+$/g, "");
+/** On Azure a listed folder's url ends in "/": trim it before "/" and a name are added, or before comparing. */
+export const trimSlashEnd = (value?: string) => (value ?? "").replace(/\/+$/, "");
 export const undraft = (url?: string) => (url?.endsWith("-draft") ? url.slice(0, -6) : url);
 export const isFolder = (item: ContentFile) => item.type === "folder";
 export const isDesignedPage = (item: ContentFile) => /\.page(-draft)?$/.test(item.name ?? "");
@@ -115,7 +117,7 @@ export const parentFolder = (url?: string) => (url ?? "").replace(/\/[^/]*$/, ""
 /** VcBreadcrumbs items from `root` down to `folderUrl`; a crumb's id is its folder url, which a click navigates to. */
 export function folderCrumbs(root: string, folderUrl: string, rootTitle: string, navigate: (url: string) => void) {
   const crumbs = [{ id: root, title: rootTitle, clickHandler: navigate }];
-  let url = root;
+  let url = trimSlashEnd(root);
   for (const part of trimSlashes(folderUrl.slice(root.length)).split("/").filter(Boolean)) {
     url = `${url}/${part}`;
     crumbs.push({ id: url, title: part, clickHandler: navigate });

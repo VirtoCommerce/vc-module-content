@@ -46,7 +46,7 @@ import { useAsync, useBlade, useLoading, type IBladeToolbar } from "@vc-shell/fr
 import { VcBlade, VcBreadcrumbs, VcColumn, VcDataTable, VcIcon } from "@vc-shell/framework/ui";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { folderCrumbs, isFolder, undraft, useContentClients, type ContentFile, type ContentType } from "../api";
+import { folderCrumbs, isFolder, trimSlashEnd, undraft, useContentClients, type ContentFile, type ContentType } from "../api";
 
 defineBlade({
   url: "/content-move",
@@ -76,12 +76,13 @@ const folders = ref<ContentFile[]>([]);
 const crumbs = computed(() => folderCrumbs(root.value, folderUrl.value, options.value?.rootTitle ?? t("CONTENT.PAGES.FILES.ROOT"), navigate));
 
 /** a folder can't go into itself or below itself, and items can't "move" to where they are */
-const movingFolders = computed(() => moving.value.filter(isFolder).map((x) => x.relativeUrl!));
+const target = computed(() => trimSlashEnd(folderUrl.value));
+const movingFolders = computed(() => moving.value.filter(isFolder).map((x) => trimSlashEnd(x.relativeUrl)));
 const canMoveHere = computed(
   () =>
     !!moving.value.length &&
-    folderUrl.value !== (options.value?.from ?? "") &&
-    !movingFolders.value.some((f) => folderUrl.value === f || folderUrl.value.startsWith(f + "/")),
+    target.value !== trimSlashEnd(options.value?.from) &&
+    !movingFolders.value.some((f) => target.value === f || target.value.startsWith(f + "/")),
 );
 
 const { loading: listLoading, action: load } = useAsync(async () => {
@@ -98,7 +99,7 @@ const { loading: moveLoading, action: moveHere } = useAsync(async () => {
   const client = await clients.content();
   // all at once, as the AngularJS paste did
   await Promise.all(
-    moving.value.map((item) => client.moveContent(contentType.value, param.value!, undraft(item.relativeUrl), `${folderUrl.value}/${encodeURIComponent(undraft(item.name)!)}`)),
+    moving.value.map((item) => client.moveContent(contentType.value, param.value!, undraft(item.relativeUrl), `${target.value}/${encodeURIComponent(undraft(item.name)!)}`)),
   );
   await callParent("reload").catch(() => undefined);
   await closeSelf();

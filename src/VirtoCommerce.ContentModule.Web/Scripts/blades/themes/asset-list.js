@@ -143,7 +143,7 @@ angular.module('platformWebApp')
                         });
                     } else {
                         angular.extend(newBlade, {
-                            folderUrl: listItem.relativeUrl.substring(0, listItem.relativeUrl.length - listItem.name.length - 1),
+                            folderUrl: listItem.relativeUrl.replace(/\/[^/]*$/, ''),
                             title: listItem.name,
                             subtitle: 'content.blades.edit-asset.subtitle'
                         });

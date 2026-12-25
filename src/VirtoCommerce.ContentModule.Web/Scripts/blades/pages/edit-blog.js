@@ -119,11 +119,13 @@ angular.module('virtoCommerce.contentModule')
                         if (blade.origEntity.name !== blade.currentEntity.name) {
                             let urlsToDelete = [];
                             let oldFilename = blade.origEntity.name + mdFileExtension;
-                            urlsToDelete.push(blade.currentEntity.parentUrl + folderName +'/'+ oldFilename);
+                            // on Azure the url of the parent folder has no '/' at its end
+                            const newUrl = `${blade.currentEntity.parentUrl.replace(/\/+$/, '')}/${encodeURIComponent(folderName)}`;
+                            urlsToDelete.push(`${newUrl}/${encodeURIComponent(oldFilename)}`);
                             urlsToDelete.push(parentUrl);
 
                             $scope.saveWithMetadata();
-                            await contentApi.copy({ srcPath: parentUrl, destPath: blade.currentEntity.parentUrl + folderName }).$promise;
+                            await contentApi.copy({ srcPath: parentUrl, destPath: newUrl }).$promise;
                             await contentApi.delete({ contentType: blade.contentType, storeId: blade.storeId, urls: urlsToDelete }).$promise;
 
                             blade.parentBlade.refresh();

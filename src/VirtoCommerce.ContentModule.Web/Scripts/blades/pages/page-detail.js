@@ -222,7 +222,8 @@ angular.module('virtoCommerce.contentModule')
                             $scope.bladeClose();
                             blade.parentBlade.refresh();
                             $rootScope.$broadcast("cms-statistics-changed", blade.storeId);
-                        } else if (oldUrl && oldUrl !== newUrl) {
+                        } else if (oldUrl && oldUrl !== newUrl && decodeURIComponent(oldUrl) !== decodeURIComponent(newUrl)) {
+                            // Azure escapes the url of a saved file and of a listed one differently
                             needRefresh = false;
                             contentApi.delete({
                                 contentType: blade.contentType,
