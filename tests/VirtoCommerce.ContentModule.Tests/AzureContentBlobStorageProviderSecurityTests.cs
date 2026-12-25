@@ -1,6 +1,8 @@
 using System;
+using System.Threading.Tasks;
 using Microsoft.Extensions.Options;
 using Moq;
+using VirtoCommerce.AssetsModule.Core.Assets;
 using VirtoCommerce.AssetsModule.Core.Services;
 using VirtoCommerce.ContentModule.Azure;
 using VirtoCommerce.ContentModule.Core.Exceptions;
@@ -98,6 +100,16 @@ namespace VirtoCommerce.ContentModule.Tests
             var result = provider.NormalizeUrl("https://acc.blob.core.windows.net/cms/pages/a b.md");
 
             Assert.Equal("/cms/pages/a%20b.md", result);
+        }
+
+        [Theory]
+        [InlineData("https://acc.blob.core.windows.net/othercontainer/pages/")]
+        [InlineData("https://acc.blob.core.windows.net/cms2/")]
+        public async Task CreateFolderAsync_WithParentOutsideRoot_IsRejected(string parentUrl)
+        {
+            var provider = BuildProvider(ConfiguredContainer);
+
+            await Assert.ThrowsAsync<ContentPathException>(() => provider.CreateFolderAsync(new BlobFolder { Name = "new", ParentUrl = parentUrl }));
         }
 
         private static AzureContentBlobStorageProvider BuildProvider(string rootPath, string publicUrl = null)

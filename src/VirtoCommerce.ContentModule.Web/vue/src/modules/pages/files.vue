@@ -177,7 +177,7 @@ const storeId = computed(() => param.value!);
 const store = ref<Store | undefined>(options.value?.store);
 const root = computed(() => options.value?.root ?? "");
 const folderUrl = ref(root.value);
-/** absolute folder urls by relative url: the folder endpoint takes the parent as absolute (Azure reads a relative one's first segment as the container) */
+/** absolute folder urls by relative url: the folder endpoint is sent the parent as absolute */
 const folderAbsoluteUrls = new Map<string, string | undefined>([[trimSlashes(root.value), options.value?.rootUrl]]);
 
 const items = ref<ContentFile[]>([]);

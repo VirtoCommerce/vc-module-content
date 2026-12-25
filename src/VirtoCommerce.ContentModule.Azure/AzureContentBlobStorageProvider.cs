@@ -61,6 +61,11 @@ namespace VirtoCommerce.ContentModule.Azure
             {
                 folder.Name = NormalizeUrl(folder.Name);
             }
+            else
+            {
+                folder.ParentUrl = NormalizeUrl(folder.ParentUrl);
+            }
+
             return base.CreateFolderAsync(folder);
         }
 
@@ -115,8 +120,8 @@ namespace VirtoCommerce.ContentModule.Azure
                     // An absolute URL discards the configured RootPath and lets the first path
                     // segment select the storage container. Enforce that the normalized path
                     // stays within the configured content root to prevent cross-container access.
-                    EnsureWithinConfiguredRoot(Uri.UnescapeDataString(uri.AbsolutePath));
-                    result = uri.AbsolutePath;
+                    result = GetPathFromContainer(uri);
+                    EnsureWithinConfiguredRoot(Uri.UnescapeDataString(result));
                 }
                 else
                 {
@@ -135,6 +140,14 @@ namespace VirtoCommerce.ContentModule.Azure
             {
                 throw new ContentPathException($"The url '{uri.GetLeftPart(UriPartial.Path)}' is cut at an unescaped '#' or '?', so it does not name a file or a folder.");
             }
+        }
+
+        // The storage url or PublicUrl may have a path of its own before the container
+        private string GetPathFromContainer(Uri uri)
+        {
+            var baseUri = new Uri(new Uri(GetAbsoluteUrl("/")).GetLeftPart(UriPartial.Path));
+
+            return baseUri.IsBaseOf(uri) ? "/" + uri.AbsolutePath[baseUri.AbsolutePath.Length..] : uri.AbsolutePath;
         }
 
         private bool IsStorageQuery(string query)
