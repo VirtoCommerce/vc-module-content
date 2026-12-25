@@ -116,6 +116,10 @@ namespace VirtoCommerce.ContentModule.Azure
                     var uri = new Uri(url);
                     EnsureNameIsNotCut(uri);
                     result = uri.AbsolutePath;
+                    if (uri.Query.EndsWith(DraftSuffix, StringComparison.Ordinal) && !result.EndsWith('/'))
+                    {
+                        result += DraftSuffix;
+                    }
                 }
                 else
                 {

@@ -93,6 +93,16 @@ namespace VirtoCommerce.ContentModule.Tests
             Assert.Equal("/cms/pages/", provider.NormalizeUrl(url));
         }
 
+        [Fact]
+        public void NormalizeUrl_WithDraftSuffixAfterQuery_IsTheDraft()
+        {
+            var provider = BuildProvider(ConfiguredContainer);
+
+            var result = provider.NormalizeUrl("https://acc.blob.core.windows.net/cms/pages/a.md?sv=2022-11-02&sig=c2ln-draft");
+
+            Assert.Equal("/cms/pages/a.md-draft", result);
+        }
+
         private static AzureContentBlobStorageProvider BuildProvider(string rootPath, string publicUrl = null)
         {
             var options = Options.Create(new AzureContentBlobOptions
