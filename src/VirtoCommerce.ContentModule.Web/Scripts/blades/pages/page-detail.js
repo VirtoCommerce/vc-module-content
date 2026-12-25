@@ -196,13 +196,15 @@ angular.module('virtoCommerce.contentModule')
                 blade.isLoading = true;
 
                 var oldRelativeUrl = blade.origEntity && blade.origEntity.relativeUrl;
+                var oldName = getNonDraftName(blade.origEntity && blade.origEntity.name);
+                var folderUrl = !blade.isNew && oldRelativeUrl ? oldRelativeUrl.replace(/\/[^/]*$/, '') : blade.folderUrl || '';
 
                 blade.currentEntity.name = [blade.currentEntity.pageName, blade.currentEntity.language, extension].filter(x => x).join('.');
 
                 contentApi.saveWithMetadata({
                         contentType: blade.contentType,
                         storeId: blade.storeId,
-                        folderUrl: blade.folderUrl || ''
+                        folderUrl: folderUrl
                     },
                     blade.currentEntity,
                     function (result) {
@@ -215,15 +217,12 @@ angular.module('virtoCommerce.contentModule')
                         blade.hasChanges = blade.currentEntity.hasChanges;
                         blade.published = blade.currentEntity.published;
 
-                        var newUrl = getNonDraftName(blade.currentEntity.relativeUrl);
-                        var oldUrl = getNonDraftName(oldRelativeUrl);
-
                         if (blade.isNew) {
                             $scope.bladeClose();
                             blade.parentBlade.refresh();
                             $rootScope.$broadcast("cms-statistics-changed", blade.storeId);
-                        } else if (oldUrl && oldUrl !== newUrl && decodeURIComponent(oldUrl) !== decodeURIComponent(newUrl)) {
-                            // Azure escapes the url of a saved file and of a listed one differently
+                        } else if (oldName && oldName !== getNonDraftName(blade.currentEntity.name)) {
+                            // told by the name: Azure escapes the url of a saved file and of a listed one differently
                             needRefresh = false;
                             contentApi.delete({
                                 contentType: blade.contentType,

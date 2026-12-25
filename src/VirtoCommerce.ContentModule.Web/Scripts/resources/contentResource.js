@@ -175,13 +175,9 @@ angular.module('virtoCommerce.contentModule')
                                 if (idx >= 0) {
                                     blobNameExtension = blobName.substring(idx);
                                     blobName = blobName.substring(0, idx);
-                                    idx = blobName.lastIndexOf('.'); // language
-                                    if (idx >= 0) {
-                                        blobName = blobName.substring(0, idx); // cut language from name
-                                    }
                                 }
 
-                                if (currentEntity.language) {
+                                if (currentEntity.language && !blobName.endsWith('.' + currentEntity.language)) {
                                     blobName += '.' + currentEntity.language;
                                 }
 

@@ -69,7 +69,7 @@ const nameError = computed(() => {
   return undefined;
 });
 
-const blogFile = (name: string) => `/${name}/${name}.md`;
+const blogFile = (name: string) => `/${encodeURIComponent(name)}/${encodeURIComponent(name)}.md`;
 
 // the blogs (for the unique-name check) and this blog's metadata, side by side
 const { loading: loadLoading, action: load } = useAsync(async () => {
@@ -88,15 +88,15 @@ const { loading: saveLoading, action: save } = useAsync(async () => {
   const name = item.value.name;
   const oldName = folder.value?.name;
   if (oldName && oldName !== name) await renameBlog(await clients.content(), storeId.value, oldName, name);
-  await saveFile("blogs", storeId.value, `/${name}`, `${name}.md`, buildFrontMatter(item.value.metadata, ""), true);
-  folder.value = { ...folder.value, name, relativeUrl: `/${name}`, type: "folder" };
+  await saveFile("blogs", storeId.value, `/${encodeURIComponent(name)}`, `${name}.md`, buildFrontMatter(item.value.metadata, ""), true);
+  folder.value = { ...folder.value, name, relativeUrl: `/${encodeURIComponent(name)}`, type: "folder" };
   form.setBaseline();
   await callParent("reload").catch(() => undefined);
   if (!oldName) await closeSelf();
 });
 
 const { loading: deleteLoading, action: deleteBlog } = useAsync(async () => {
-  await (await clients.content()).deleteContent("blogs", storeId.value, [`/${folder.value!.name}/`]);
+  await (await clients.content()).deleteContent("blogs", storeId.value, [`/${encodeURIComponent(folder.value!.name!)}/`]);
   await callParent("reload").catch(() => undefined);
   await closeSelf({ force: true });
 });

@@ -142,6 +142,7 @@ import {
   openPageDesigner,
   renameBlog,
   saveFile,
+  trimSlashEnd,
   trimSlashes,
   undraft,
   uploadFromUrl,
@@ -265,7 +266,7 @@ const { loading: listLoading, action: load } = useAsync(async () => {
     const response = (await client.fulltextSearchContent({
       storeId: storeId.value,
       contentType: contentType.value,
-      folderUrl: folderUrl.value || undefined,
+      folderUrl: trimSlashEnd(folderUrl.value) || undefined,
       keyword,
       searchPhrase: `${keyword} contentType:${contentType.value}`,
       take: 100,

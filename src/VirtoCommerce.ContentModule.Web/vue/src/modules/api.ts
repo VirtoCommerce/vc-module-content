@@ -130,8 +130,9 @@ export const hasFrontMatter = (extension: string) => /^(md|html?|liquid)$/i.test
 
 /** A blog is "/<name>" with its metadata in "/<name>/<name>.md": a rename moves both. */
 export async function renameBlog(client: ContentClient, storeId: string, oldName: string, name: string) {
-  await client.moveContent("blogs", storeId, `/${oldName}`, `/${name}`);
-  await client.moveContent("blogs", storeId, `/${name}/${oldName}.md`, `/${name}/${name}.md`);
+  const [from, to] = [encodeURIComponent(oldName), encodeURIComponent(name)];
+  await client.moveContent("blogs", storeId, `/${from}`, `/${to}`);
+  await client.moveContent("blogs", storeId, `/${to}/${from}.md`, `/${to}/${to}.md`);
 }
 
 // ---- page names: "<page>.<language>.md" ----
