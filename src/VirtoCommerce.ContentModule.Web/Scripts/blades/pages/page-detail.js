@@ -85,19 +85,30 @@ angular.module('virtoCommerce.contentModule')
 
             blade.initializeBlade = function () {
                 channel = broadcastChannelFactory(blade);
+                $scope.hasFrontMatter = blade.isNew || filesDraftService.hasFrontMatter(blade.currentEntity.name);
                 if (blade.isNew) {
                     fillMetadata({});
                 } else {
-                    contentApi.getWithMetadata({
+                    var request = {
                         contentType: blade.contentType,
                         storeId: blade.storeId,
                         relativeUrl: blade.currentEntity.relativeUrl
-                    },
-                        function (data) {
-                            fillMetadata(data);
-                            updateToolbarCommands();
-                        },
-                        function (error) { bladeNavigationService.setError('Error ' + error.status, blade); });
+                    };
+                    var onLoaded = function (data) {
+                        fillMetadata(data);
+                        updateToolbarCommands();
+                    };
+                    var onError = function (error) {
+                        bladeNavigationService.setError('Error ' + error.status, blade);
+                    };
+
+                    if ($scope.hasFrontMatter) {
+                        contentApi.getWithMetadata(request, onLoaded, onError);
+                    } else {
+                        contentApi.get(request, function (results) {
+                            onLoaded({ content: results.data });
+                        }, onError);
+                    }
 
                     loadSearchIndex();
                 }
@@ -117,11 +128,15 @@ angular.module('virtoCommerce.contentModule')
             }
 
             function parseName() {
+                blade.currentEntity.language = undefined;
+
                 var blobName = blade.currentEntity.name || '';
 
                 var blobNameParts = blobName.split('.');
                 if (blobNameParts.length > 1) {
-                    blobNameParts.pop(); // ignore extension
+                    extension = blobNameParts.pop();
+                } else if (!blade.isNew) {
+                    extension = '';
                 }
 
                 if (blade.languages && blade.languages.length) {
@@ -132,8 +147,7 @@ angular.module('virtoCommerce.contentModule')
                     });
 
                     if (language) {
-                        blobNameParts.pop();
-                        blade.currentEntity.language = language;
+                        blade.currentEntity.language = blobNameParts.pop();
                     }
                 }
 
@@ -196,13 +210,15 @@ angular.module('virtoCommerce.contentModule')
                 blade.isLoading = true;
 
                 var oldRelativeUrl = blade.origEntity && blade.origEntity.relativeUrl;
+                var oldName = getNonDraftName(blade.origEntity && blade.origEntity.name);
+                var folderUrl = !blade.isNew && oldRelativeUrl ? oldRelativeUrl.replace(/\/[^/]*$/, '') : blade.folderUrl || '';
 
                 blade.currentEntity.name = [blade.currentEntity.pageName, blade.currentEntity.language, extension].filter(x => x).join('.');
 
                 contentApi.saveWithMetadata({
                         contentType: blade.contentType,
                         storeId: blade.storeId,
-                        folderUrl: blade.folderUrl || ''
+                        folderUrl: folderUrl
                     },
                     blade.currentEntity,
                     function (result) {
@@ -215,14 +231,12 @@ angular.module('virtoCommerce.contentModule')
                         blade.hasChanges = blade.currentEntity.hasChanges;
                         blade.published = blade.currentEntity.published;
 
-                        var newUrl = getNonDraftName(blade.currentEntity.relativeUrl);
-                        var oldUrl = getNonDraftName(oldRelativeUrl);
-
                         if (blade.isNew) {
                             $scope.bladeClose();
                             blade.parentBlade.refresh();
                             $rootScope.$broadcast("cms-statistics-changed", blade.storeId);
-                        } else if (oldUrl && oldUrl !== newUrl) {
+                        } else if (oldName && oldName !== getNonDraftName(blade.currentEntity.name)) {
+                            // told by the name: Azure escapes the url of a saved file and of a listed one differently
                             needRefresh = false;
                             contentApi.delete({
                                 contentType: blade.contentType,
@@ -254,7 +268,7 @@ angular.module('virtoCommerce.contentModule')
                             contentApi.delete({
                                 contentType: blade.contentType,
                                 storeId: blade.storeId,
-                                urls: [blade.currentEntity.url]
+                                urls: [blade.currentEntity.relativeUrl]
                             },
                                 function () {
                                     blade.currentEntity = blade.origEntity;

@@ -1,6 +1,10 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using VirtoCommerce.ContentModule.Core.Model;
+
+[assembly: InternalsVisibleTo("VirtoCommerce.ContentModule.Tests")]
 
 namespace VirtoCommerce.ContentModule.Data.Search;
 
@@ -8,7 +12,10 @@ internal static class DocumentIdentifierHelper
 {
     public static string GenerateId(string storeId, string contentType, ContentItem file)
     {
-        return Convert.ToBase64String(Encoding.ASCII.GetBytes($"{storeId}::{contentType}::{file.RelativeUrl}")).Replace('=', '-');
+        // Base64 of '>', '?', '~' or a non-ASCII string can contain '+' and '/', which a search engine may refuse in a document key
+        var id = Regex.Replace($"{storeId}::{contentType}::{file.RelativeUrl}", @"[>?\u007F-\uFFFF]+", x => Uri.EscapeDataString(x.Value)).Replace("~", "%7E");
+
+        return Convert.ToBase64String(Encoding.ASCII.GetBytes(id)).Replace('=', '-');
     }
 
     public static (string storeId, string contentType, string relativeUrl) ParseId(string id)

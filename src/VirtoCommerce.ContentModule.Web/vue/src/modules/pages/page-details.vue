@@ -160,13 +160,14 @@ const { loading: loadLoading, action: load } = useAsync(async () => {
 const { loading: saveLoading, action: save } = useAsync(async () => {
   if (!item.value.pageName || nameError.value) return;
   const oldUrl = relativeUrl.value;
+  const oldName = undraft(file.value?.name);
   const fileName = buildPageName(item.value.pageName, item.value.language, extension.value);
   const raw = hasFrontMatter(extension.value) ? buildFrontMatter(item.value.metadata, item.value.content) : item.value.content;
   const [saved] = await saveFile(contentType.value, storeId.value, folderUrl.value, fileName, raw, true);
   const wasNew = isNew.value;
   file.value = saved;
-  // renamed: the old file (and its draft) goes away
-  if (oldUrl && oldUrl !== undraft(saved.relativeUrl)) {
+  // renamed: the old file (and its draft) goes away. The names are compared, because Azure escapes the url of a saved file and of a listed one differently
+  if (oldUrl && oldName !== undraft(saved.name)) {
     await (await clients.content()).deleteContent(contentType.value, storeId.value, [oldUrl]);
   }
   form.setBaseline();
@@ -192,7 +193,7 @@ function preview() {
   if (!storeUrl) return showInfo(t("CONTENT.ALERTS.NO_STORE_URL"));
   // the storefront's designer preview takes the document id the AngularJS editor builds
   const real = file.value?.hasChanges ? `${relativeUrl.value}-draft` : relativeUrl.value;
-  const documentId = btoa(`${storeId.value}::${contentType.value}::${real}`).replace(/=/g, "-");
+  const documentId = btoa(`${storeId.value}::${contentType.value}::${real}`.replace(/[>?\u007F-\uFFFF]+/g, encodeURIComponent).replace(/~/g, "%7E")).replace(/=/g, "-");
   window.open(`${storeUrl}/designer-preview?pageId=${encodeURIComponent(documentId)}`, "_blank");
 }
 

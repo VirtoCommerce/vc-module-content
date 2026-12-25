@@ -9,7 +9,6 @@ angular.module('virtoCommerce.contentModule')
             'platformWebApp.dialogService',
             'platformWebApp.dynamicProperties.dictionaryItemsApi',
             'platformWebApp.settings',
-            'virtoCommerce.searchModule.searchIndexation',
             function ($rootScope,
                 $scope,
                 contentApi,
@@ -17,8 +16,7 @@ angular.module('virtoCommerce.contentModule')
                 bladeNavigationService,
                 dialogService,
                 dictionaryItemsApi,
-                settings,
-                searchApi
+                settings
             ) {
                 var blade = $scope.blade;
                 blade.updatePermission = 'content:update';
@@ -95,7 +93,6 @@ angular.module('virtoCommerce.contentModule')
                             blade.isLoading = false;
                             blade.origEntity = angular.copy(blade.currentEntity);
                             if (blade.isNew) {
-                                updateSearchIndex();
                                 $scope.bladeClose();
                                 $rootScope.$broadcast("cms-statistics-changed", blade.storeId);
                             }
@@ -111,25 +108,26 @@ angular.module('virtoCommerce.contentModule')
                 $scope.saveChanges = async function() {
                     blade.isLoading = true;
                     const parentUrl = blade.currentEntity.url;
-                    const folderName = blade.currentEntity.name;
 
                     if (!parentUrl) {
                         $scope.saveWithMetadata();
                     } else {
                         if (blade.origEntity.name !== blade.currentEntity.name) {
-                            let urlsToDelete = [];
-                            let oldFilename = blade.origEntity.name + mdFileExtension;
-                            urlsToDelete.push(blade.currentEntity.parentUrl + folderName +'/'+ oldFilename);
-                            urlsToDelete.push(parentUrl);
+                            const oldName = encodeURIComponent(blade.origEntity.name);
+                            const name = encodeURIComponent(blade.currentEntity.name);
+                            const move = (oldUrl, newUrl) => contentApi.move({ contentType: blade.contentType, storeId: blade.storeId, oldUrl, newUrl }).$promise;
 
-                            $scope.saveWithMetadata();
-                            await contentApi.copy({ srcPath: parentUrl, destPath: blade.currentEntity.parentUrl + folderName }).$promise;
-                            await contentApi.delete({ contentType: blade.contentType, storeId: blade.storeId, urls: urlsToDelete }).$promise;
-
-                            blade.parentBlade.refresh();
-                        } else {
-                            $scope.saveWithMetadata();
+                            try {
+                                await move(`/${oldName}`, `/${name}`);
+                                await move(`/${name}/${oldName}${mdFileExtension}`, `/${name}/${name}${mdFileExtension}`);
+                            } catch (error) {
+                                bladeNavigationService.setError('Error ' + error.status, $scope.blade);
+                                blade.isLoading = false;
+                                blade.parentBlade.refresh();
+                                return;
+                            }
                         }
+                        $scope.saveWithMetadata();
                     }
                 };
 
@@ -137,7 +135,7 @@ angular.module('virtoCommerce.contentModule')
                     contentApi.delete({
                             contentType: blade.contentType,
                             storeId: blade.storeId,
-                            urls: [blade.currentEntity.url]
+                            urls: [`/${encodeURIComponent(blade.origEntity.name)}/`]
                         },
                         function() {
                             $scope.bladeClose();
@@ -204,13 +202,6 @@ angular.module('virtoCommerce.contentModule')
                 blade.onClose = function(closeCallback) {
                     bladeNavigationService.showConfirmationIfNeeded(isDirty(), canSave(), blade, $scope.saveChanges, closeCallback, "content.dialogs.blog-save.title", "content.dialogs.blog-save.message");
                 };
-
-                function updateSearchIndex() {
-                    var doc = { documentType: 'ContentFile' }
-                    doc.documentId = btoa(`${blade.storeId}::/blogs/${getBlogBlobName()}`).replaceAll('=', '-');
-                    doc.documentIds = [doc.documentId];
-                    searchApi.index([doc], function (data) { });
-                }
 
                 var formScope;
                 $scope.setForm = function(form) { $scope.formScope = formScope = form; };

@@ -142,6 +142,7 @@ import {
   openPageDesigner,
   renameBlog,
   saveFile,
+  trimSlashEnd,
   trimSlashes,
   undraft,
   uploadFromUrl,
@@ -163,8 +164,6 @@ const { param, options, openBlade, callParent, exposeToChildren, closeChildren }
   store?: Store;
   /** a theme's files are browsed below "/<theme>" */
   root?: string;
-  /** the theme folder's absolute url */
-  rootUrl?: string;
   title?: string;
 }>();
 const { debounce } = useFunctions();
@@ -177,8 +176,6 @@ const storeId = computed(() => param.value!);
 const store = ref<Store | undefined>(options.value?.store);
 const root = computed(() => options.value?.root ?? "");
 const folderUrl = ref(root.value);
-/** absolute folder urls by relative url: the folder endpoint takes the parent as absolute (Azure reads a relative one's first segment as the container) */
-const folderAbsoluteUrls = new Map<string, string | undefined>([[trimSlashes(root.value), options.value?.rootUrl]]);
 
 const items = ref<ContentFile[]>([]);
 const selection = ref<ContentFile[]>([]);
@@ -269,7 +266,7 @@ const { loading: listLoading, action: load } = useAsync(async () => {
     const response = (await client.fulltextSearchContent({
       storeId: storeId.value,
       contentType: contentType.value,
-      folderUrl: folderUrl.value || undefined,
+      folderUrl: trimSlashEnd(folderUrl.value) || undefined,
       keyword,
       searchPhrase: `${keyword} contentType:${contentType.value}`,
       take: 100,
@@ -279,8 +276,6 @@ const { loading: listLoading, action: load } = useAsync(async () => {
     items.value = ((await client.searchContent(contentType.value, storeId.value, folderUrl.value || undefined, keyword)) ??
       []) as ContentFile[];
   }
-  // every folder you can open was listed first
-  for (const x of items.value) if (isFolder(x)) folderAbsoluteUrls.set(trimSlashes(x.relativeUrl), x.url);
   selection.value = [];
 });
 
@@ -333,9 +328,7 @@ async function newFolder() {
     validate: (v) => (validateFolderName(v) ? t("CONTENT.VALIDATION.FOLDER_NAME") : undefined),
   });
   if (!name) return;
-  // the open folder's absolute url, as the AngularJS blades sent (none at the pages root)
-  const parentUrl = folderAbsoluteUrls.get(trimSlashes(folderUrl.value));
-  await run(async (client) => client.createContentFolder(contentType.value, storeId.value, { name, parentUrl }));
+  await run((client) => client.createContentFolder(contentType.value, storeId.value, { name, parentUrl: folderUrl.value || undefined }));
 }
 
 async function rename(item: ContentFile) {
@@ -356,8 +349,8 @@ async function rename(item: ContentFile) {
   if (blog) return run((client) => renameBlog(client, storeId.value, oldName, name));
   // relativeUrl is escaped and, on Azure, a folder's ends in "/": cut at the last "/" instead of by the name's length
   const url = undraft(item.relativeUrl)!;
-  const parent = url.replace(/\/+$/, "").replace(/[^/]*$/, "");
-  await run((client) => client.moveContent(contentType.value, storeId.value, url, parent + name));
+  const parent = trimSlashEnd(url).replace(/[^/]*$/, "");
+  await run((client) => client.moveContent(contentType.value, storeId.value, url, parent + encodeURIComponent(name)));
 }
 
 async function duplicate(item: ContentFile) {

@@ -8,7 +8,7 @@ angular.module('virtoCommerce.contentModule')
                 return null;
             }
             const relativeUrl = real ? $this.getRealFileName(blade) : $this.undraftUrl(blade.currentEntity.relativeUrl);
-            return btoa(`${blade.storeId}::${blade.contentType}::${relativeUrl}`).replaceAll('=', '-');
+            return btoa(`${blade.storeId}::${blade.contentType}::${relativeUrl}`.replace(/[>?\u007F-\uFFFF]+/g, encodeURIComponent).replaceAll('~', '%7E')).replaceAll('=', '-');
         }
 
         this.getRealFileName = function (blade) {
@@ -41,6 +41,10 @@ angular.module('virtoCommerce.contentModule')
             return url;
         }
 
+
+        this.hasFrontMatter = function (name) {
+            return /\.(md|html?|liquid)(-draft)?$/i.test(name);
+        };
 
         this.getTemplateKey = function (blade) {
             return `${blade.contentType}::${$this.getDraftFileName(blade)}`;

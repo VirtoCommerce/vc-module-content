@@ -26,6 +26,20 @@ public static class ContentItemConverter
         return url;
     }
 
+    // In a relative url a '?' is a part of the file name
+    public static (string Path, string Query) SplitQuery(this string url)
+    {
+        var queryStart = url.Contains("://") ? url.IndexOf('?') : -1;
+
+        return queryStart < 0 ? (url, string.Empty) : (url[..queryStart], url[queryStart..]);
+    }
+
+    // A '/' stays: the name of an archive entry holds its folders
+    public static string EscapeName(this string name)
+    {
+        return name.Replace("%", "%25").Replace("#", "%23").Replace("?", "%3F");
+    }
+
     public static ContentFolder ToContentModel(this BlobFolder blobFolder)
     {
         if (blobFolder == null)

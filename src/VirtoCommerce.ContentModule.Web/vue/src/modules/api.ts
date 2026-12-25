@@ -99,6 +99,8 @@ export async function setStoreDefaultTheme(clients: ReturnType<typeof useContent
 // ---- files ----
 
 export const trimSlashes = (value?: string) => (value ?? "").replace(/^\/+|\/+$/g, "");
+/** On Azure a listed folder's url ends in "/": trim it before "/" and a name are added, or before comparing. */
+export const trimSlashEnd = (value?: string) => (value ?? "").replace(/\/+$/, "");
 export const undraft = (url?: string) => (url?.endsWith("-draft") ? url.slice(0, -6) : url);
 export const isFolder = (item: ContentFile) => item.type === "folder";
 export const isDesignedPage = (item: ContentFile) => /\.page(-draft)?$/.test(item.name ?? "");
@@ -115,7 +117,7 @@ export const parentFolder = (url?: string) => (url ?? "").replace(/\/[^/]*$/, ""
 /** VcBreadcrumbs items from `root` down to `folderUrl`; a crumb's id is its folder url, which a click navigates to. */
 export function folderCrumbs(root: string, folderUrl: string, rootTitle: string, navigate: (url: string) => void) {
   const crumbs = [{ id: root, title: rootTitle, clickHandler: navigate }];
-  let url = root;
+  let url = trimSlashEnd(root);
   for (const part of trimSlashes(folderUrl.slice(root.length)).split("/").filter(Boolean)) {
     url = `${url}/${part}`;
     crumbs.push({ id: url, title: part, clickHandler: navigate });
@@ -128,21 +130,20 @@ export const hasFrontMatter = (extension: string) => /^(md|html?|liquid)$/i.test
 
 /** A blog is "/<name>" with its metadata in "/<name>/<name>.md": a rename moves both. */
 export async function renameBlog(client: ContentClient, storeId: string, oldName: string, name: string) {
-  await client.moveContent("blogs", storeId, `/${oldName}`, `/${name}`);
-  await client.moveContent("blogs", storeId, `/${name}/${oldName}.md`, `/${name}/${name}.md`);
+  const [from, to] = [encodeURIComponent(oldName), encodeURIComponent(name)];
+  await client.moveContent("blogs", storeId, `/${from}`, `/${to}`);
+  await client.moveContent("blogs", storeId, `/${to}/${from}.md`, `/${to}/${to}.md`);
 }
 
 // ---- page names: "<page>.<language>.md" ----
 
 export function parsePageName(fileName: string, languages: string[]) {
   const parts = undraft(fileName)!.split(".");
-  const extension = parts.length > 1 ? parts.pop()! : "md";
+  const extension = parts.length > 1 ? parts.pop()! : "";
   let language: string | undefined;
   const candidate = parts.length > 1 ? parts[parts.length - 1] : "";
-  const match = languages.find((x) => x.toLowerCase() === candidate.toLowerCase());
-  if (match) {
-    parts.pop();
-    language = match;
+  if (languages.some((x) => x.toLowerCase() === candidate.toLowerCase())) {
+    language = parts.pop();
   }
   return { pageName: parts.join("."), language, extension };
 }
@@ -155,15 +156,16 @@ export const buildPageName = (pageName: string, language: string | undefined, ex
 export type FrontMatter = Record<string, unknown>;
 
 export function parseFrontMatter(raw: string): { metadata: FrontMatter; content: string } {
-  const match = /^\s*---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(raw);
+  const match = /^\s*---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)??---[ \t]*(?:\r?\n|$)/.exec(raw);
   if (!match) return { metadata: {}, content: raw };
   let metadata: FrontMatter = {};
   try {
-    metadata = (YAML.parse(match[1]) as FrontMatter) ?? {};
+    metadata = (YAML.parse(match[1] ?? "") as FrontMatter) ?? {};
   } catch {
     // unreadable front matter: keep the text, show no metadata
     return { metadata: {}, content: raw };
   }
+  if (typeof metadata !== "object" || Array.isArray(metadata)) return { metadata: {}, content: raw };
   return { metadata, content: raw.slice(match[0].length).trim() };
 }
 

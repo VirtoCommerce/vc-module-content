@@ -3,14 +3,15 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using System.Web;
 using Microsoft.Extensions.Options;
 using VirtoCommerce.AssetsModule.Core.Assets;
 using VirtoCommerce.AssetsModule.Core.Services;
 using VirtoCommerce.AzureBlobAssetsModule.Core;
+using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.Platform.Core.Events;
-using VirtoCommerce.ContentModule.Core.Exceptions;
 using VirtoCommerce.Platform.Core.Extensions;
 
 [assembly: InternalsVisibleTo("VirtoCommerce.ContentModule.Tests")]
@@ -60,6 +61,11 @@ namespace VirtoCommerce.ContentModule.Azure
             {
                 folder.Name = NormalizeUrl(folder.Name);
             }
+            else
+            {
+                folder.ParentUrl = NormalizeUrl(folder.ParentUrl);
+            }
+
             return base.CreateFolderAsync(folder);
         }
 
@@ -108,21 +114,57 @@ namespace VirtoCommerce.ContentModule.Azure
             {
                 // url must not be absolute here (but sometime it is so, f.i. in sitemap module)
                 // we need another function to get blobs by full url
-                if (url.IsAbsoluteUrl())
+                if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
                 {
-                    result = Uri.UnescapeDataString(new Uri(url).AbsolutePath);
+                    EnsureNameIsNotCut(uri);
+                    // An absolute URL discards the configured RootPath and lets the first path
+                    // segment select the storage container. Enforce that the normalized path
+                    // stays within the configured content root to prevent cross-container access.
+                    result = GetPathFromContainer(uri);
+                    EnsureWithinConfiguredRoot(Uri.UnescapeDataString(result));
                 }
                 else
                 {
                     result = UrlHelperExtensions.Combine(_options.RootPath, url);
+                    EnsureWithinConfiguredRoot(result);
                 }
-
-                // An absolute URL discards the configured RootPath and lets the first path
-                // segment select the storage container. Enforce that the normalized path
-                // stays within the configured content root to prevent cross-container access.
-                EnsureWithinConfiguredRoot(result);
             }
             return result;
+        }
+
+        // Cut at an unescaped '#' or '?', the url of a file names its folder or another file, and a delete or a move
+        // would take that.
+        private void EnsureNameIsNotCut(Uri uri)
+        {
+            if (uri.Fragment.Length > 0 || (uri.Query.Length > 0 && !IsStorageQuery(uri.Query)))
+            {
+                throw new ContentPathException($"The url '{uri.GetLeftPart(UriPartial.Path)}' is cut at an unescaped '#' or '?', so it does not name a file or a folder.");
+            }
+        }
+
+        private Uri GetBaseUri()
+        {
+            return new Uri(GetAbsoluteUrl("/"));
+        }
+
+        // The storage url or PublicUrl may have a path of its own before the container
+        private string GetPathFromContainer(Uri uri)
+        {
+            var baseUri = GetBaseUri();
+
+            return baseUri.IsBaseOf(uri) ? "/" + uri.AbsolutePath[baseUri.AbsolutePath.Length..] : uri.AbsolutePath;
+        }
+
+        private bool IsStorageQuery(string query)
+        {
+            if (query == GetBaseUri().Query)
+            {
+                return true;
+            }
+
+            var parameters = HttpUtility.ParseQueryString(query);
+
+            return parameters["sv"] != null && parameters["sig"] != null && !query.Contains('/');
         }
 
         private void EnsureWithinConfiguredRoot(string normalizedUrl)

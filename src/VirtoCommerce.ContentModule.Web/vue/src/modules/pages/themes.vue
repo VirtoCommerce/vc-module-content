@@ -129,7 +129,7 @@ function openTheme(theme: ContentFile) {
   openBlade({
     name: "ContentFiles",
     param: storeId.value,
-    options: { contentType: "themes", store: store.value, root: theme.relativeUrl, rootUrl: theme.url, title: theme.name },
+    options: { contentType: "themes", store: store.value, root: theme.relativeUrl, title: theme.name },
     onOpen: () => (activeItemId.value = theme.relativeUrl),
     onClose: () => (activeItemId.value = undefined),
   });
@@ -200,7 +200,8 @@ function preview(theme: ContentFile) {
 async function upload(files: FileList) {
   const file = files[0];
   if (!file) return;
-  const name = file.name.replace(/\.zip$/i, "");
+  // on the file system a folder with a '%' in its name is listed under the url of another folder
+  const name = file.name.replace(/\.zip$/i, "").replace(/%/g, "-");
   if (themes.value.some((x) => x.name === name) && !(await showConfirmation(t("CONTENT.ALERTS.OVERWRITE_THEME", { name })))) {
     return;
   }
@@ -209,7 +210,7 @@ async function upload(files: FileList) {
   await run(async () => {
     // upload the archive next to the themes, then unpack it into "/<name>" (the server removes the archive)
     await saveFile("themes", storeId.value, "", file.name, file);
-    await (await clients.content()).unpack("themes", storeId.value, file.name, name);
+    await (await clients.content()).unpack("themes", storeId.value, encodeURIComponent(file.name), encodeURIComponent(name));
     if (first) await setStoreDefaultTheme(clients, storeId.value, name);
     uploading.value = false;
   });

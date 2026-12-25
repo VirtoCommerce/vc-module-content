@@ -17,6 +17,7 @@ public class PublishingServiceTests
     [InlineData("file.md", false)]
     [InlineData("file.md-draft", true)]
     [InlineData("file", false)]
+    [InlineData("https://acc.blob.core.windows.net/cms/a.md-draft?sv=1&sig=2", true)]
     public void IsDraft_IsCorrect(string filename, bool expectedIsDraft)
     {
         var contentService = new Mock<IContentService>();
@@ -31,6 +32,9 @@ public class PublishingServiceTests
     [InlineData("file.md-draft", true, "file.md-draft")]
     [InlineData("file.md", false, "file.md")]
     [InlineData("file.md-draft", false, "file.md")]
+    [InlineData("https://acc.blob.core.windows.net/cms/a.md?sv=1&sig=2", true, "https://acc.blob.core.windows.net/cms/a.md-draft?sv=1&sig=2")]
+    [InlineData("https://acc.blob.core.windows.net/cms/a.md-draft?sv=1&sig=2", false, "https://acc.blob.core.windows.net/cms/a.md?sv=1&sig=2")]
+    [InlineData("a?1.md", true, "a?1.md-draft")]
     public void GetRelativeDraftUrlTests(string source, bool isDraft, string expectedTarget)
     {
         var contentService = new Mock<IContentService>();

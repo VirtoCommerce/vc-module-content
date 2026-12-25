@@ -133,7 +133,7 @@ namespace VirtoCommerce.ContentModule.Web
                 serviceCollection.AddOptions<FileSystemContentBlobOptions>().Bind(Configuration.GetSection("Content:FileSystem"))
                     .PostConfigure<IWebHostEnvironment>((options, env) =>
                     {
-                        options.RootPath = env.MapPath(options.RootPath);
+                        options.RootPath = Path.GetFullPath(env.MapPath(options.RootPath));
                     })
                     .ValidateDataAnnotations();
 

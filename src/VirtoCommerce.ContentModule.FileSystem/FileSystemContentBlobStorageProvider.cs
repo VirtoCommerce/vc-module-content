@@ -8,7 +8,7 @@ namespace VirtoCommerce.ContentModule.FileSystem
 {
     public class FileSystemContentBlobStorageProvider : FileSystemBlobProvider, IBlobContentStorageProvider
     {
-        public FileSystemContentBlobStorageProvider(IOptions<FileSystemBlobOptions> options, IFileExtensionService fileExtensionService, IEventPublisher eventPublisher)
+        public FileSystemContentBlobStorageProvider(IOptions<FileSystemContentBlobOptions> options, IFileExtensionService fileExtensionService, IEventPublisher eventPublisher)
             : base(options, fileExtensionService, eventPublisher)
         {
         }

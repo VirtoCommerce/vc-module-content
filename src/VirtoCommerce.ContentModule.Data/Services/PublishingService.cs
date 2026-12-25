@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Core.Services;
+using VirtoCommerce.ContentModule.Data.Extensions;
 
 namespace VirtoCommerce.ContentModule.Data.Services;
 
@@ -79,12 +80,14 @@ public class PublishingServices(IContentService contentService) : IPublishingSer
 
     public string GetRelativeDraftUrl(string source, bool draft)
     {
-        if (source.EndsWith("-draft"))
+        var (path, query) = source.SplitQuery();
+
+        if (path.EndsWith("-draft"))
         {
-            return draft ? source : source.Substring(0, source.Length - "-draft".Length);
+            return draft ? source : path[..^"-draft".Length] + query;
         }
 
-        return draft ? source + "-draft" : source;
+        return draft ? path + "-draft" + query : source;
     }
 
     public async Task<FilePublishStatus> PublishStatusAsync(string contentType, string storeId, string relativeUrl)
@@ -105,6 +108,6 @@ public class PublishingServices(IContentService contentService) : IPublishingSer
 
     public bool IsDraft(string relativeUrl)
     {
-        return relativeUrl?.EndsWith("-draft") ?? false;
+        return relativeUrl != null && relativeUrl.SplitQuery().Path.EndsWith("-draft");
     }
 }

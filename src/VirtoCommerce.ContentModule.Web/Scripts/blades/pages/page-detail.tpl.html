@@ -53,13 +53,13 @@
       <div class="tabs" va-tabs>
         <div class="tabs-elements">
           <div class="tab-item __selected">{{ 'content.blades.edit-page.labels.markdown' | translate }}</div>
-          <div class="tab-item">{{ 'content.blades.edit-page.labels.metadata' | translate }}</div>
+          <div class="tab-item" ng-if="hasFrontMatter">{{ 'content.blades.edit-page.labels.metadata' | translate }}</div>
         </div>
         <div class="tab-cnt __opened" ng-form="formScope">
           <input id="fileUploader" type="file" multiple style="display: none;" uploader="fileUploader" nv-file-select />
           <textarea vc-uk-htmleditor ng-model="blade.currentEntity.content" file-uploader="fileUploader"></textarea>
         </div>
-        <div class="tab-cnt" ng-form="formScope">
+        <div class="tab-cnt" ng-if="hasFrontMatter" ng-form="formScope">
           <div class="form-group list __info" ng-repeat="property in blade.currentEntity.dynamicProperties | orderBy: 'displayOrder'">
             <label class="form-label" for="">
               {{property | localizeDynamicPropertyName:blade.currentLanguage}}

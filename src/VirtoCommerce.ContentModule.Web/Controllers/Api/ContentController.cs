@@ -18,7 +18,6 @@ using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Core.Search;
 using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.ContentModule.Data.Extensions;
-using VirtoCommerce.ContentModule.Data.Model;
 using VirtoCommerce.ContentModule.Web.Filters;
 using VirtoCommerce.ContentModule.Web.Validators;
 using VirtoCommerce.Platform.Core.Common;
@@ -318,23 +317,20 @@ public class ContentController(
         }
         if (destFile == null)
         {
-            var ext = Path.GetExtension(srcFile);
-            var alternativeExt = ext.EndsWith("-draft") ? ext.Substring(0, ext.Length - "-draft".Length) : ext + "-draft";
-            var fullFilename = Path.GetFileNameWithoutExtension(srcFile);
-            var filename = srcFile.GetFileNameWithoutLanguage();
-            var lang = srcFile.GetLanguage();
+            var (srcPath, query) = srcFile.SplitQuery();
+            var ext = Path.GetExtension(srcPath);
+            var filename = srcPath.GetFileNameWithoutLanguage();
+            var lang = srcPath.GetLanguage();
             var langSuffix = lang.IsNullOrEmpty() ? string.Empty : $".{lang}";
-            var path = srcFile.Substring(0, srcFile.Length - fullFilename.Length - ext.Length);
+            var path = srcPath[..^Path.GetFileName(srcPath).Length];
             var index = 0;
             do
             {
                 index++;
+                destFile = Path.Combine(path, $"{filename}_{index}{langSuffix}{ext}{query}");
             } while (
-                await contentService.ItemExistsAsync(contentType, storeId, Path.Combine(path, $"{filename}_{index}{langSuffix}{ext}"))
-                || await contentService.ItemExistsAsync(contentType, storeId, Path.Combine(path, $"{filename}_{index}{langSuffix}{alternativeExt}"))
-
-            );
-            destFile = Path.Combine(path, $"{filename}_{index}{langSuffix}{ext}");
+                await contentService.ItemExistsAsync(contentType, storeId, publishingService.GetRelativeDraftUrl(destFile, false))
+                || await contentService.ItemExistsAsync(contentType, storeId, publishingService.GetRelativeDraftUrl(destFile, true)));
         }
 
         destFile = publishingService.GetRelativeDraftUrl(destFile, true);
@@ -465,8 +461,6 @@ public class ContentController(
             logger.LogError("An error occurred while uploading the file. Error message: {error}", ex.Message);
             return BadRequest();
         }
-
-        ContentCacheRegion.ExpireContent(($"content-{storeId}"));
 
         var files = await publishingService.SetFilesStatuses(retVal);
 

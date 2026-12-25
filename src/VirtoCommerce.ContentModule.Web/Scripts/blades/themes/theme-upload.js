@@ -29,7 +29,8 @@ angular.module('virtoCommerce.contentModule')
     };
 
     uploader.onAfterAddingFile = function (item) {
-        $scope.themeName = item.file.name.substring(0, item.file.name.lastIndexOf('.'));
+        // on the file system a folder with a '%' in its name is listed under the url of another folder
+        $scope.themeName = item.file.name.substring(0, item.file.name.lastIndexOf('.')).replaceAll('%', '-');
         if (!!blade.currentEntities && blade.currentEntities.length > 0
             && _.any(blade.currentEntities, function (theme) { return theme.name === $scope.themeName; })) {
 
@@ -53,8 +54,8 @@ angular.module('virtoCommerce.contentModule')
         contentApi.unpack({
             contentType: 'themes',
             storeId: blade.storeId,
-            archivepath: files[0].name,
-            destPath: $scope.themeName
+            archivepath: encodeURIComponent(files[0].name),
+            destPath: encodeURIComponent($scope.themeName)
         }, function (data) {
             if (blade.isActivateAfterSave) {
                 var prop = _.findWhere(blade.store.dynamicProperties, { name: 'DefaultThemeName' });

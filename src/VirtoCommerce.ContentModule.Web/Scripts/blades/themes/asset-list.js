@@ -35,7 +35,10 @@ angular.module('platformWebApp')
                 var result = prompt(tooltip + "\n\nEnter folder name:");
 
                 if (result != null) {
-                    contentApi.createFolder({ contentType: blade.contentType, storeId: blade.storeId }, { name: result, parentUrl: blade.currentEntity.url }, blade.refresh);
+                    contentApi.createFolder(
+                        { contentType: blade.contentType, storeId: blade.storeId },
+                        { name: result, parentUrl: blade.currentEntity.relativeUrl },
+                        blade.refresh);
                 }
             }
 
@@ -48,18 +51,15 @@ angular.module('platformWebApp')
             };
 
             $scope.rename = function (listItem) {
-                var isFolder = /\/$/.test(listItem.url);
                 var result = prompt("Enter new name", listItem.name);
-                // if rename folder, then ulr name ends '/'
-                var substrNameLenght = isFolder ? listItem.name.length + 1 : listItem.name.length;
 
                 if (result) {
                     if (validators.webSafeFileNameValidator(result)) {
                         contentApi.move({
                             contentType: blade.contentType,
                             storeId: blade.storeId,
-                            oldUrl: listItem.url,
-                            newUrl: listItem.url.substring(0, listItem.url.length - substrNameLenght) + result
+                            oldUrl: listItem.relativeUrl,
+                            newUrl: listItem.relativeUrl.replace(/[^/]*\/?$/, '') + encodeURIComponent(result)
                         }, blade.refresh,
                             function (error) { bladeNavigationService.setError('Error ' + error.status, blade); });
                     } else {
@@ -89,7 +89,7 @@ angular.module('platformWebApp')
                         message: "platform.dialogs.folders-delete.message",
                         callback: function (remove) {
                             if (remove) {
-                                var listEntryIds = _.pluck(selection, 'url');
+                                var listEntryIds = _.pluck(selection, 'relativeUrl');
                                 contentApi.delete({
                                     contentType: blade.contentType,
                                     storeId: blade.storeId,
@@ -146,7 +146,7 @@ angular.module('platformWebApp')
                         });
                     } else {
                         angular.extend(newBlade, {
-                            folderUrl: listItem.relativeUrl.substring(0, listItem.relativeUrl.length - listItem.name.length - 1),
+                            folderUrl: listItem.relativeUrl.replace(/\/[^/]*$/, ''),
                             title: listItem.name,
                             subtitle: 'content.blades.edit-asset.subtitle'
                         });
