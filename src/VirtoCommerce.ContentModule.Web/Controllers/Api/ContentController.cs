@@ -319,7 +319,6 @@ public class ContentController(
         if (destFile == null)
         {
             var ext = Path.GetExtension(srcFile);
-            var alternativeExt = ext.EndsWith("-draft") ? ext.Substring(0, ext.Length - "-draft".Length) : ext + "-draft";
             var fullFilename = Path.GetFileNameWithoutExtension(srcFile);
             var filename = srcFile.GetFileNameWithoutLanguage();
             var lang = srcFile.GetLanguage();
@@ -329,12 +328,10 @@ public class ContentController(
             do
             {
                 index++;
+                destFile = Path.Combine(path, $"{filename}_{index}{langSuffix}{ext}");
             } while (
-                await contentService.ItemExistsAsync(contentType, storeId, Path.Combine(path, $"{filename}_{index}{langSuffix}{ext}"))
-                || await contentService.ItemExistsAsync(contentType, storeId, Path.Combine(path, $"{filename}_{index}{langSuffix}{alternativeExt}"))
-
-            );
-            destFile = Path.Combine(path, $"{filename}_{index}{langSuffix}{ext}");
+                await contentService.ItemExistsAsync(contentType, storeId, publishingService.GetRelativeDraftUrl(destFile, false))
+                || await contentService.ItemExistsAsync(contentType, storeId, publishingService.GetRelativeDraftUrl(destFile, true)));
         }
 
         destFile = publishingService.GetRelativeDraftUrl(destFile, true);
