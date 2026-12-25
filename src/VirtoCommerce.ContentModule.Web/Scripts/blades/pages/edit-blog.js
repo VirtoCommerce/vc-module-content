@@ -9,7 +9,6 @@ angular.module('virtoCommerce.contentModule')
             'platformWebApp.dialogService',
             'platformWebApp.dynamicProperties.dictionaryItemsApi',
             'platformWebApp.settings',
-            'virtoCommerce.searchModule.searchIndexation',
             function ($rootScope,
                 $scope,
                 contentApi,
@@ -17,8 +16,7 @@ angular.module('virtoCommerce.contentModule')
                 bladeNavigationService,
                 dialogService,
                 dictionaryItemsApi,
-                settings,
-                searchApi
+                settings
             ) {
                 var blade = $scope.blade;
                 blade.updatePermission = 'content:update';
@@ -95,7 +93,6 @@ angular.module('virtoCommerce.contentModule')
                             blade.isLoading = false;
                             blade.origEntity = angular.copy(blade.currentEntity);
                             if (blade.isNew) {
-                                updateSearchIndex();
                                 $scope.bladeClose();
                                 $rootScope.$broadcast("cms-statistics-changed", blade.storeId);
                             }
@@ -205,13 +202,6 @@ angular.module('virtoCommerce.contentModule')
                 blade.onClose = function(closeCallback) {
                     bladeNavigationService.showConfirmationIfNeeded(isDirty(), canSave(), blade, $scope.saveChanges, closeCallback, "content.dialogs.blog-save.title", "content.dialogs.blog-save.message");
                 };
-
-                function updateSearchIndex() {
-                    var doc = { documentType: 'ContentFile' }
-                    doc.documentId = btoa(`${blade.storeId}::/blogs/${getBlogBlobName()}`).replaceAll('=', '-');
-                    doc.documentIds = [doc.documentId];
-                    searchApi.index([doc], function (data) { });
-                }
 
                 var formScope;
                 $scope.setForm = function(form) { $scope.formScope = formScope = form; };
