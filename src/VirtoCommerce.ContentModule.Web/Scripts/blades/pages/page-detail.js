@@ -117,11 +117,13 @@ angular.module('virtoCommerce.contentModule')
             }
 
             function parseName() {
+                blade.currentEntity.language = undefined;
+
                 var blobName = blade.currentEntity.name || '';
 
                 var blobNameParts = blobName.split('.');
                 if (blobNameParts.length > 1) {
-                    blobNameParts.pop(); // ignore extension
+                    extension = blobNameParts.pop();
                 }
 
                 if (blade.languages && blade.languages.length) {

@@ -167,7 +167,6 @@ angular.module('virtoCommerce.contentModule')
                                 if (metadata.permalink && metadata.permalink.length > 0 && metadata.permalink[0] !== '/') {
                                     metadata.permalink = '/' + metadata.permalink;
                                 }
-                                var dataToSave = '---\n' + YAML.stringify(metadata) + '\n---\n' + (currentEntity.content || '').trim();
 
                                 var blobName = currentEntity.name;
                                 var blobNameExtension = '.md';
@@ -176,6 +175,11 @@ angular.module('virtoCommerce.contentModule')
                                     blobNameExtension = blobName.substring(idx);
                                     blobName = blobName.substring(0, idx);
                                 }
+
+                                var hasFrontMatter = /^\.(md|html?|liquid)$/i.test(blobNameExtension);
+                                var dataToSave = hasFrontMatter
+                                    ? '---\n' + YAML.stringify(metadata) + '\n---\n' + (currentEntity.content || '').trim()
+                                    : currentEntity.content || '';
 
                                 if (currentEntity.language && !blobName.endsWith('.' + currentEntity.language)) {
                                     blobName += '.' + currentEntity.language;

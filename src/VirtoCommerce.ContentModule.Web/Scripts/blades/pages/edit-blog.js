@@ -126,6 +126,7 @@ angular.module('virtoCommerce.contentModule')
                             } catch (error) {
                                 bladeNavigationService.setError('Error ' + error.status, $scope.blade);
                                 blade.isLoading = false;
+                                blade.parentBlade.refresh();
                                 return;
                             }
                         }
