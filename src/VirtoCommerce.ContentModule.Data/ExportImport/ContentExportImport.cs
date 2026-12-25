@@ -9,6 +9,7 @@ using Newtonsoft.Json;
 using VirtoCommerce.AssetsModule.Core.Assets;
 using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Core.Services;
+using VirtoCommerce.ContentModule.Data.Model;
 using VirtoCommerce.Platform.Core.Common;
 using VirtoCommerce.Platform.Core.ExportImport;
 
@@ -131,6 +132,7 @@ namespace VirtoCommerce.ContentModule.Data.ExportImport
                                     {
                                         SaveContentFolderRecursive(item, progressCallback);
                                     }
+                                    ContentCacheRegion.ExpireRegion();
                                     return Task.CompletedTask;
                                 }, processedCount =>
                                 {

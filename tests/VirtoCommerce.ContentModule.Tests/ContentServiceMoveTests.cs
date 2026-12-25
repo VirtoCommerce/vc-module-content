@@ -13,6 +13,7 @@ using Xunit;
 
 namespace VirtoCommerce.ContentModule.Tests;
 
+[Collection(nameof(ContentCacheRegion))]
 [Trait("Category", "Unit")]
 public sealed class ContentServiceMoveTests : IDisposable
 {

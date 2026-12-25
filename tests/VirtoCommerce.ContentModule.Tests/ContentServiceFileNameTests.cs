@@ -10,12 +10,14 @@ using System.Threading.Tasks;
 using Moq;
 using VirtoCommerce.AssetsModule.Core.Assets;
 using VirtoCommerce.ContentModule.Core.Services;
+using VirtoCommerce.ContentModule.Data.Model;
 using VirtoCommerce.ContentModule.Data.Services;
 using VirtoCommerce.Platform.Core.Events;
 using Xunit;
 
 namespace VirtoCommerce.ContentModule.Tests;
 
+[Collection(nameof(ContentCacheRegion))]
 [Trait("Category", "Unit")]
 public sealed class ContentServiceFileNameTests : IDisposable
 {
