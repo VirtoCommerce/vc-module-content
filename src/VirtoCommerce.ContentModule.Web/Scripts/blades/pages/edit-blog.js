@@ -111,27 +111,25 @@ angular.module('virtoCommerce.contentModule')
                 $scope.saveChanges = async function() {
                     blade.isLoading = true;
                     const parentUrl = blade.currentEntity.url;
-                    const folderName = blade.currentEntity.name;
 
                     if (!parentUrl) {
                         $scope.saveWithMetadata();
                     } else {
                         if (blade.origEntity.name !== blade.currentEntity.name) {
-                            let urlsToDelete = [];
-                            let oldFilename = blade.origEntity.name + mdFileExtension;
-                            // on Azure the url of the parent folder has no '/' at its end
-                            const newUrl = `${blade.currentEntity.parentUrl.replace(/\/+$/, '')}/${encodeURIComponent(folderName)}`;
-                            urlsToDelete.push(`${newUrl}/${encodeURIComponent(oldFilename)}`);
-                            urlsToDelete.push(parentUrl);
+                            const oldName = encodeURIComponent(blade.origEntity.name);
+                            const name = encodeURIComponent(blade.currentEntity.name);
+                            const move = (oldUrl, newUrl) => contentApi.move({ contentType: blade.contentType, storeId: blade.storeId, oldUrl, newUrl }).$promise;
 
-                            $scope.saveWithMetadata();
-                            await contentApi.copy({ srcPath: parentUrl, destPath: newUrl }).$promise;
-                            await contentApi.delete({ contentType: blade.contentType, storeId: blade.storeId, urls: urlsToDelete }).$promise;
-
-                            blade.parentBlade.refresh();
-                        } else {
-                            $scope.saveWithMetadata();
+                            try {
+                                await move(`/${oldName}`, `/${name}`);
+                                await move(`/${name}/${oldName}${mdFileExtension}`, `/${name}/${name}${mdFileExtension}`);
+                            } catch (error) {
+                                bladeNavigationService.setError('Error ' + error.status, $scope.blade);
+                                blade.isLoading = false;
+                                return;
+                            }
                         }
+                        $scope.saveWithMetadata();
                     }
                 };
 
@@ -139,7 +137,7 @@ angular.module('virtoCommerce.contentModule')
                     contentApi.delete({
                             contentType: blade.contentType,
                             storeId: blade.storeId,
-                            urls: [blade.currentEntity.url]
+                            urls: [`/${encodeURIComponent(blade.origEntity.name)}/`]
                         },
                         function() {
                             $scope.bladeClose();

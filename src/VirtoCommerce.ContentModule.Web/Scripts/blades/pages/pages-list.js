@@ -262,8 +262,8 @@ angular.module('virtoCommerce.contentModule')
                             var promises = [];
 
                             _.each(items, function (item) {
-                                var oldUrl = item.url;
-                                var newUrl = `${trimSlashEnd(blade.currentEntity.url) || ''}/${encodeURIComponent(trimSlashStart(item.name))}`;
+                                var oldUrl = item.relativeUrl;
+                                var newUrl = `${trimSlashEnd(blade.currentEntity.relativeUrl)}/${encodeURIComponent(trimSlashStart(item.name))}`;
 
                                 var promise = contentApi.move({
                                     contentType: blade.contentType,
@@ -281,7 +281,7 @@ angular.module('virtoCommerce.contentModule')
                         },
                         canExecuteMethod: function () {
                             var items = blade.parentBlade.getSelectedRows();
-                            return items && items.length && blade.currentEntity.url !== blade.parentBlade.currentEntity.url;
+                            return items && items.length && trimSlashEnd(blade.currentEntity.relativeUrl) !== trimSlashEnd(blade.parentBlade.currentEntity.relativeUrl);
                         },
                         permission: 'content:create'
                     });

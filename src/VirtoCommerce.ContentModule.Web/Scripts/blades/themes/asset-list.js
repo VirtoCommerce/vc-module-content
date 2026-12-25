@@ -55,8 +55,8 @@ angular.module('platformWebApp')
                         contentApi.move({
                             contentType: blade.contentType,
                             storeId: blade.storeId,
-                            oldUrl: listItem.url,
-                            newUrl: listItem.url.replace(/[^/]*\/?$/, '') + encodeURIComponent(result)
+                            oldUrl: listItem.relativeUrl,
+                            newUrl: listItem.relativeUrl.replace(/[^/]*\/?$/, '') + encodeURIComponent(result)
                         }, blade.refresh,
                             function (error) { bladeNavigationService.setError('Error ' + error.status, blade); });
                     } else {
@@ -86,7 +86,7 @@ angular.module('platformWebApp')
                         message: "platform.dialogs.folders-delete.message",
                         callback: function (remove) {
                             if (remove) {
-                                var listEntryIds = _.pluck(selection, 'url');
+                                var listEntryIds = _.pluck(selection, 'relativeUrl');
                                 contentApi.delete({
                                     contentType: blade.contentType,
                                     storeId: blade.storeId,

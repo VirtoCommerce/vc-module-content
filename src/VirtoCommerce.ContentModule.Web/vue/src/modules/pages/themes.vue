@@ -200,7 +200,8 @@ function preview(theme: ContentFile) {
 async function upload(files: FileList) {
   const file = files[0];
   if (!file) return;
-  const name = file.name.replace(/\.zip$/i, "");
+  // on the file system a folder with a '%' in its name is listed under the url of another folder
+  const name = file.name.replace(/\.zip$/i, "").replace(/%/g, "-");
   if (themes.value.some((x) => x.name === name) && !(await showConfirmation(t("CONTENT.ALERTS.OVERWRITE_THEME", { name })))) {
     return;
   }

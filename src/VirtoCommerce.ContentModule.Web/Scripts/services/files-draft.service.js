@@ -8,7 +8,7 @@ angular.module('virtoCommerce.contentModule')
                 return null;
             }
             const relativeUrl = real ? $this.getRealFileName(blade) : $this.undraftUrl(blade.currentEntity.relativeUrl);
-            return btoa(`${blade.storeId}::${blade.contentType}::${relativeUrl}`).replaceAll('=', '-');
+            return btoa(`${blade.storeId}::${blade.contentType}::${relativeUrl}`.replace(/[\u0080-\uFFFF]+/g, encodeURIComponent)).replaceAll('=', '-');
         }
 
         this.getRealFileName = function (blade) {

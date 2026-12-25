@@ -254,7 +254,7 @@ angular.module('virtoCommerce.contentModule')
                             contentApi.delete({
                                 contentType: blade.contentType,
                                 storeId: blade.storeId,
-                                urls: [blade.currentEntity.url]
+                                urls: [blade.currentEntity.relativeUrl]
                             },
                                 function () {
                                     blade.currentEntity = blade.origEntity;
