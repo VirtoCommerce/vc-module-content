@@ -75,8 +75,8 @@ const folders = ref<ContentFile[]>([]);
 
 const crumbs = computed(() => folderCrumbs(root.value, folderUrl.value, options.value?.rootTitle ?? t("CONTENT.PAGES.FILES.ROOT"), navigate));
 
-/** a folder can't go into itself or below itself, and items can't "move" to where they are */
 const target = computed(() => trimSlashEnd(folderUrl.value));
+/** a folder can't go into itself or below itself, and items can't "move" to where they are */
 const movingFolders = computed(() => moving.value.filter(isFolder).map((x) => trimSlashEnd(x.relativeUrl)));
 const canMoveHere = computed(
   () =>

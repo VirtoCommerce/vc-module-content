@@ -35,7 +35,7 @@ angular.module('platformWebApp')
                 var result = prompt(tooltip + "\n\nEnter folder name:");
 
                 if (result != null) {
-                    contentApi.createFolder({ contentType: blade.contentType, storeId: blade.storeId }, { name: result, parentUrl: blade.currentEntity.url }, blade.refresh);
+                    contentApi.createFolder({ contentType: blade.contentType, storeId: blade.storeId }, { name: result, parentUrl: blade.currentEntity.relativeUrl }, blade.refresh);
                 }
             }
 
