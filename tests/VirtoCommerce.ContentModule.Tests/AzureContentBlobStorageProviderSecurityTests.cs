@@ -104,12 +104,13 @@ namespace VirtoCommerce.ContentModule.Tests
 
         [Theory]
         [InlineData("https://acc.blob.core.windows.net/othercontainer/pages/")]
-        [InlineData("https://acc.blob.core.windows.net/cms2/")]
+        [InlineData("http://127.0.0.1:10000/devstoreaccount1/othercontainer/pages/")]
         public async Task CreateFolderAsync_WithParentOutsideRoot_IsRejected(string parentUrl)
         {
             var provider = BuildProvider(ConfiguredContainer);
 
-            await Assert.ThrowsAsync<ContentPathException>(() => provider.CreateFolderAsync(new BlobFolder { Name = "new", ParentUrl = parentUrl }));
+            await Assert.ThrowsAsync<ContentPathException>(() => provider.CreateFolderAsync(new BlobFolder { Name = "new", ParentUrl = parentUrl })
+                .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
         }
 
         private static AzureContentBlobStorageProvider BuildProvider(string rootPath, string publicUrl = null)
