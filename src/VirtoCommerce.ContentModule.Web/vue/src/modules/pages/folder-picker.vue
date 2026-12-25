@@ -98,7 +98,7 @@ const { loading: moveLoading, action: moveHere } = useAsync(async () => {
   const client = await clients.content();
   // all at once, as the AngularJS paste did
   await Promise.all(
-    moving.value.map((item) => client.moveContent(contentType.value, param.value!, undraft(item.relativeUrl), `${folderUrl.value}/${undraft(item.name)!}`)),
+    moving.value.map((item) => client.moveContent(contentType.value, param.value!, undraft(item.relativeUrl), `${folderUrl.value}/${encodeURIComponent(undraft(item.name)!)}`)),
   );
   await callParent("reload").catch(() => undefined);
   await closeSelf();

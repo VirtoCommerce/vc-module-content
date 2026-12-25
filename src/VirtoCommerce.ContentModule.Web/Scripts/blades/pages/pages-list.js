@@ -263,7 +263,7 @@ angular.module('virtoCommerce.contentModule')
 
                             _.each(items, function (item) {
                                 var oldUrl = item.url;
-                                var newUrl = `${trimSlashEnd(blade.currentEntity.url) || ''}/${trimSlashStart(item.name)}`;
+                                var newUrl = `${trimSlashEnd(blade.currentEntity.url) || ''}/${encodeURIComponent(trimSlashStart(item.name))}`;
 
                                 var promise = contentApi.move({
                                     contentType: blade.contentType,

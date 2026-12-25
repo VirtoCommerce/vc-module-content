@@ -357,7 +357,7 @@ async function rename(item: ContentFile) {
   // relativeUrl is escaped and, on Azure, a folder's ends in "/": cut at the last "/" instead of by the name's length
   const url = undraft(item.relativeUrl)!;
   const parent = url.replace(/\/+$/, "").replace(/[^/]*$/, "");
-  await run((client) => client.moveContent(contentType.value, storeId.value, url, parent + name));
+  await run((client) => client.moveContent(contentType.value, storeId.value, url, parent + encodeURIComponent(name)));
 }
 
 async function duplicate(item: ContentFile) {

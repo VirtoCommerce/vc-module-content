@@ -48,10 +48,7 @@ angular.module('platformWebApp')
             };
 
             $scope.rename = function (listItem) {
-                var isFolder = /\/$/.test(listItem.url);
                 var result = prompt("Enter new name", listItem.name);
-                // if rename folder, then ulr name ends '/'
-                var substrNameLenght = isFolder ? listItem.name.length + 1 : listItem.name.length;
 
                 if (result) {
                     if (validators.webSafeFileNameValidator(result)) {
@@ -59,7 +56,7 @@ angular.module('platformWebApp')
                             contentType: blade.contentType,
                             storeId: blade.storeId,
                             oldUrl: listItem.url,
-                            newUrl: listItem.url.substring(0, listItem.url.length - substrNameLenght) + result
+                            newUrl: listItem.url.replace(/[^/]*\/?$/, '') + encodeURIComponent(result)
                         }, blade.refresh,
                             function (error) { bladeNavigationService.setError('Error ' + error.status, blade); });
                     } else {
