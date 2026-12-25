@@ -53,8 +53,8 @@ angular.module('virtoCommerce.contentModule')
         contentApi.unpack({
             contentType: 'themes',
             storeId: blade.storeId,
-            archivepath: files[0].name,
-            destPath: $scope.themeName
+            archivepath: encodeURIComponent(files[0].name),
+            destPath: encodeURIComponent($scope.themeName)
         }, function (data) {
             if (blade.isActivateAfterSave) {
                 var prop = _.findWhere(blade.store.dynamicProperties, { name: 'DefaultThemeName' });

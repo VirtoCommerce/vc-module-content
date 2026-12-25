@@ -34,6 +34,12 @@ public static class ContentItemConverter
         return queryStart < 0 ? (url, string.Empty) : (url[..queryStart], url[queryStart..]);
     }
 
+    // A storage provider decodes the url it is given, so a name goes into a url escaped. A '/' stays a separator.
+    public static string EscapeName(this string name)
+    {
+        return name.Replace("%", "%25").Replace("#", "%23").Replace("?", "%3F");
+    }
+
     public static ContentFolder ToContentModel(this BlobFolder blobFolder)
     {
         if (blobFolder == null)

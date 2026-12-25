@@ -41,7 +41,7 @@ angular.module('virtoCommerce.contentModule')
                 if (blade.currentEntity.defaultTheme) { // create from default
                     contentApi.copy({
                         srcPath: 'Themes/' + blade.currentEntity.defaultTheme,
-                        destPath: 'Themes/' + blade.storeId + '/' + blade.currentEntity.name
+                        destPath: 'Themes/' + blade.storeId + '/' + encodeURIComponent(blade.currentEntity.name)
                     }, onAfterThemeCreated,
                         function (error) { bladeNavigationService.setError('Error ' + error.status, blade); });
                 } else { // create empty
@@ -52,7 +52,7 @@ angular.module('virtoCommerce.contentModule')
                         function (error) { bladeNavigationService.setError('Error ' + error.status, blade); });
                 }
             } else {
-                var newUrl = '/' + blade.currentEntity.name;
+                var newUrl = '/' + encodeURIComponent(blade.currentEntity.name);
 
                 var isDefault = blade.origEntity.name === blade.defaultThemeName;
 

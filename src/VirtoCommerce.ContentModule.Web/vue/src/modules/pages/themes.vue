@@ -209,7 +209,7 @@ async function upload(files: FileList) {
   await run(async () => {
     // upload the archive next to the themes, then unpack it into "/<name>" (the server removes the archive)
     await saveFile("themes", storeId.value, "", file.name, file);
-    await (await clients.content()).unpack("themes", storeId.value, file.name, name);
+    await (await clients.content()).unpack("themes", storeId.value, encodeURIComponent(file.name), encodeURIComponent(name));
     if (first) await setStoreDefaultTheme(clients, storeId.value, name);
     uploading.value = false;
   });

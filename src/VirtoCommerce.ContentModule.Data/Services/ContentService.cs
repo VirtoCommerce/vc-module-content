@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -156,7 +157,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
                     if (!entry.FullName.EndsWith("/"))
                     {
                         var fileName = foldersCount == 1 ? string.Join("/", entry.FullName.Split('/').Skip(1)) : entry.FullName;
-                        var fullPath = Path.Combine(destPath, fileName);
+                        var fullPath = Path.Combine(destPath, fileName.EscapeName());
 
                         await using var entryStream = entry.Open();
                         await using var targetStream = await storageProvider.OpenWriteAsync(fullPath);
@@ -175,7 +176,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
 
         public async Task<ContentFile> DownloadContentAsync(string contentType, string storeId, string srcUrl, string folderPath)
         {
-            var fileName = HttpUtility.UrlDecode(Path.GetFileName(srcUrl));
+            var fileName = Uri.UnescapeDataString(Path.GetFileName(new Uri(srcUrl).AbsolutePath));
 
             // check the content type and the store first: nothing is downloaded for a folder that cannot be resolved
             _ = GetStorageProvider(contentType, storeId);
@@ -190,7 +191,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
         public async Task<ContentFile> SaveContentAsync(string contentType, string storeId, string folderPath, string fileName, Stream content)
         {
             var storageProvider = GetStorageProvider(contentType, storeId);
-            var targetFilePath = UrlHelperExtensions.Combine(folderPath ?? "", fileName);
+            var targetFilePath = UrlHelperExtensions.Combine(folderPath ?? "", fileName.EscapeName());
 
             await using var targetStream = await storageProvider.OpenWriteAsync(targetFilePath);
             await content.CopyToAsync(targetStream);
