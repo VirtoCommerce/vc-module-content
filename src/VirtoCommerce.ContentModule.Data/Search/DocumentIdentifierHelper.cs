@@ -1,6 +1,9 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Text;
 using VirtoCommerce.ContentModule.Core.Model;
+
+[assembly: InternalsVisibleTo("VirtoCommerce.ContentModule.Tests")]
 
 namespace VirtoCommerce.ContentModule.Data.Search;
 
@@ -8,12 +11,12 @@ internal static class DocumentIdentifierHelper
 {
     public static string GenerateId(string storeId, string contentType, ContentItem file)
     {
-        return Convert.ToBase64String(Encoding.ASCII.GetBytes($"{storeId}::{contentType}::{file.RelativeUrl}")).Replace('=', '-');
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes($"{storeId}::{contentType}::{file.RelativeUrl}")).Replace('=', '-');
     }
 
     public static (string storeId, string contentType, string relativeUrl) ParseId(string id)
     {
-        var decoded = Encoding.ASCII.GetString(Convert.FromBase64String(id.Replace('-', '=')));
+        var decoded = Encoding.UTF8.GetString(Convert.FromBase64String(id.Replace('-', '=')));
         var result = decoded.Split(["::"], StringSplitOptions.RemoveEmptyEntries);
 
         if (result.Length == 3)

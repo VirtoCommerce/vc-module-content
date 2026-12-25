@@ -5,7 +5,6 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
-using System.Web;
 using VirtoCommerce.AssetsModule.Core.Assets;
 using VirtoCommerce.ContentModule.Core.Events;
 using VirtoCommerce.ContentModule.Core.Model;
@@ -86,7 +85,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
         public async Task<IndexableContentFile> GetFileContentAsync(string contentType, string storeId, string relativeUrl)
         {
             var storageProvider = GetStorageProvider(contentType, storeId);
-            var blobInfo = await storageProvider.GetBlobInfoAsync(HttpUtility.UrlDecode(relativeUrl));
+            var blobInfo = await storageProvider.GetBlobInfoAsync(relativeUrl);
 
             if (blobInfo is null)
             {

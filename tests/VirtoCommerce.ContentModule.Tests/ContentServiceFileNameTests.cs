@@ -77,6 +77,16 @@ public sealed class ContentServiceFileNameTests : IDisposable
         Assert.Equal("other", ReadFile("a b.md"));
     }
 
+    [Fact]
+    public async Task GetFileContentAsync_WithEscapedUrl_ReturnsThatFile()
+    {
+        await File.WriteAllTextAsync(Path.Combine(_storeFolder, "p%20q.md"), "content", TestContext.Current.CancellationToken);
+
+        var result = await CreateService().GetFileContentAsync(ContentType, StoreId, "/p%2520q.md");
+
+        Assert.Equal("p%20q.md", result.Name);
+    }
+
     private string ReadFile(string name)
     {
         return File.ReadAllText(Path.Combine(_storeFolder, name));
