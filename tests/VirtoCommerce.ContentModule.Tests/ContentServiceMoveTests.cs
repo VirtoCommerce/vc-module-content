@@ -1,8 +1,11 @@
 using System;
 using System.IO;
 using System.Net.Http;
+using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Moq;
+using VirtoCommerce.ContentModule.Core.Events;
 using VirtoCommerce.ContentModule.Data.Model;
 using VirtoCommerce.ContentModule.Data.Services;
 using VirtoCommerce.Platform.Core.Events;
@@ -36,5 +39,43 @@ public sealed class ContentServiceMoveTests : IDisposable
         await service.MoveContentAsync(ContentType, StoreId, "a.md", "b.md");
 
         Assert.True(changeToken.HasChanged);
+    }
+
+    [Fact]
+    public async Task SaveContentAsync_PublishesTheEventAfterTheFileIsWritten()
+    {
+        var storeFolder = Path.Combine(_contentRoot, "Pages", StoreId);
+        Directory.CreateDirectory(storeFolder);
+        string publishedContent = null;
+        var service = CreateService(() => publishedContent = File.ReadAllText(Path.Combine(storeFolder, "a.md")));
+        using var content = new MemoryStream(Encoding.UTF8.GetBytes("content"));
+
+        await service.SaveContentAsync(ContentType, StoreId, "", "a.md", content);
+
+        Assert.Equal("content", publishedContent);
+    }
+
+    [Fact]
+    public async Task CopyFileAsync_PublishesTheEventAfterTheFileIsWritten()
+    {
+        var storeFolder = Path.Combine(_contentRoot, "Pages", StoreId);
+        Directory.CreateDirectory(storeFolder);
+        await File.WriteAllTextAsync(Path.Combine(storeFolder, "a.md"), "content", TestContext.Current.CancellationToken);
+        string publishedContent = null;
+        var service = CreateService(() => publishedContent = File.ReadAllText(Path.Combine(storeFolder, "b.md")));
+
+        await service.CopyFileAsync(ContentType, StoreId, "a.md", "b.md");
+
+        Assert.Equal("content", publishedContent);
+    }
+
+    private ContentService CreateService(Action onContentFileChanged)
+    {
+        var eventPublisher = new Mock<IEventPublisher>();
+        eventPublisher.Setup(x => x.Publish(It.IsAny<ContentFileChangedEvent>(), It.IsAny<CancellationToken>()))
+            .Callback(onContentFileChanged);
+        var factory = ContentStorageTestServices.CreateFactory(_contentRoot);
+
+        return new ContentService(factory, ContentStorageTestServices.CreateResolver(), eventPublisher.Object, Mock.Of<IHttpClientFactory>());
     }
 }

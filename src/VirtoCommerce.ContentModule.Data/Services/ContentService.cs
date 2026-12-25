@@ -187,8 +187,10 @@ namespace VirtoCommerce.ContentModule.Data.Services
             var storageProvider = GetStorageProvider(contentType, storeId);
             var targetFilePath = UrlHelperExtensions.Combine(folderPath ?? "", fileName.EscapeName());
 
-            await using var targetStream = await storageProvider.OpenWriteAsync(targetFilePath);
-            await content.CopyToAsync(targetStream);
+            await using (var targetStream = await storageProvider.OpenWriteAsync(targetFilePath))
+            {
+                await content.CopyToAsync(targetStream);
+            }
 
             var result = await CreateContentFile(storageProvider, targetFilePath, folderPath);
 
@@ -201,9 +203,11 @@ namespace VirtoCommerce.ContentModule.Data.Services
         public async Task CopyFileAsync(string contentType, string storeId, string srcFile, string destFile)
         {
             var storageProvider = GetStorageProvider(contentType, storeId);
-            await using var src = await storageProvider.OpenReadAsync(srcFile);
-            await using var dest = await storageProvider.OpenWriteAsync(destFile);
-            await src.CopyToAsync(dest);
+            await using (var src = await storageProvider.OpenReadAsync(srcFile))
+            await using (var dest = await storageProvider.OpenWriteAsync(destFile))
+            {
+                await src.CopyToAsync(dest);
+            }
 
             var changedEntry = ContentItemConverter.CreateChangedEntry(null, destFile);
             await PublishChangesAsync(contentType, storeId, [changedEntry]);
