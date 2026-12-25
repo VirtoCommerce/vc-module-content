@@ -43,17 +43,19 @@ public sealed class ContentServiceMoveTests : IDisposable
     }
 
     [Fact]
-    public async Task SaveContentAsync_PublishesTheEventAfterTheFileIsWritten()
+    public async Task SaveContentAsync_ExpiresTheCacheAndPublishesTheEventAfterTheFileIsWritten()
     {
         var storeFolder = Path.Combine(_contentRoot, "Pages", StoreId);
         Directory.CreateDirectory(storeFolder);
         string publishedContent = null;
         var service = CreateService(() => publishedContent = File.ReadAllText(Path.Combine(storeFolder, "a.md")));
         using var content = new MemoryStream(Encoding.UTF8.GetBytes("content"));
+        var changeToken = ContentCacheRegion.CreateChangeToken();
 
         await service.SaveContentAsync(ContentType, StoreId, "", "a.md", content);
 
         Assert.Equal("content", publishedContent);
+        Assert.True(changeToken.HasChanged);
     }
 
     [Fact]
