@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
@@ -7,6 +8,8 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Moq;
+using VirtoCommerce.AssetsModule.Core.Assets;
+using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.ContentModule.Data.Services;
 using VirtoCommerce.Platform.Core.Events;
 using Xunit;
@@ -63,13 +66,29 @@ public sealed class ContentServiceFileNameTests : IDisposable
     {
         await File.WriteAllTextAsync(Path.Combine(_storeFolder, "a b.md"), "other", TestContext.Current.CancellationToken);
         using var client = new HttpClient(new StubHandler());
-        var httpClientFactory = new Mock<IHttpClientFactory>();
-        httpClientFactory.Setup(x => x.CreateClient(It.IsAny<string>())).Returns(client);
 
-        await CreateService(httpClientFactory.Object).DownloadContentAsync(ContentType, StoreId, "https://host/files/a+b.md?v=2", "");
+        await CreateService(CreateHttpClientFactory(client)).DownloadContentAsync(ContentType, StoreId, "https://host/files/a+b.md?v=2", "");
 
         Assert.Equal("new", ReadFile("a+b.md"));
         Assert.Equal("other", ReadFile("a b.md"));
+    }
+
+    [Fact]
+    public async Task DownloadContentAsync_WithNoExtensionInUrl_KeepsTheQueryInTheName()
+    {
+        var written = new List<string>();
+        var provider = new Mock<IBlobContentStorageProvider>();
+        provider.Setup(x => x.OpenWriteAsync(It.IsAny<string>())).Callback<string>(written.Add).ReturnsAsync(() => new MemoryStream());
+        provider.Setup(x => x.GetBlobInfoAsync(It.IsAny<string>())).ReturnsAsync(new BlobInfo { Url = "https://localhost/cms-content/get" });
+        var factory = new Mock<IBlobContentStorageProviderFactory>();
+        factory.Setup(x => x.CreateProvider(It.IsAny<string>())).Returns(provider.Object);
+        using var client = new HttpClient(new StubHandler());
+        var service = new ContentService(factory.Object, ContentStorageTestServices.CreateResolver(), Mock.Of<IEventPublisher>(), CreateHttpClientFactory(client));
+
+        await service.DownloadContentAsync(ContentType, StoreId, "https://host/files/get?id=1", "");
+        await service.DownloadContentAsync(ContentType, StoreId, "https://host/files/get?id=2", "");
+
+        Assert.NotEqual(written[0], written[1]);
     }
 
     [Fact]
@@ -104,6 +123,14 @@ public sealed class ContentServiceFileNameTests : IDisposable
         var resolver = ContentStorageTestServices.CreateResolver();
 
         return new ContentService(factory, resolver, Mock.Of<IEventPublisher>(), httpClientFactory ?? Mock.Of<IHttpClientFactory>());
+    }
+
+    private static IHttpClientFactory CreateHttpClientFactory(HttpClient client)
+    {
+        var httpClientFactory = new Mock<IHttpClientFactory>();
+        httpClientFactory.Setup(x => x.CreateClient(It.IsAny<string>())).Returns(client);
+
+        return httpClientFactory.Object;
     }
 
     private sealed class StubHandler : HttpMessageHandler

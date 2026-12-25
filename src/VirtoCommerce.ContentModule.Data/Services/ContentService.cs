@@ -54,6 +54,8 @@ namespace VirtoCommerce.ContentModule.Data.Services
             var storageProvider = GetStorageProvider(contentType, storeId);
             await storageProvider.MoveAsyncPublic(oldPath, newPath);
 
+            ContentCacheRegion.ExpireRegion();
+
             var changedEntry = ContentItemConverter.CreateChangedEntry(oldPath, newPath);
             var changedEvent = new ContentFileChangedEvent(contentType, storeId, [changedEntry]);
             await _eventPublisher.Publish(changedEvent);
