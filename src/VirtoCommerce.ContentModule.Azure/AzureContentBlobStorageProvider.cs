@@ -20,8 +20,6 @@ namespace VirtoCommerce.ContentModule.Azure
 {
     public class AzureContentBlobStorageProvider : AzureBlobProvider, IBlobContentStorageProvider
     {
-        private const string DraftSuffix = "-draft";
-
         private readonly AzureContentBlobOptions _options;
         public AzureContentBlobStorageProvider(IOptions<AzureContentBlobOptions> options, IFileExtensionService fileExtensionService, IEventPublisher eventPublisher)
             : base(options, fileExtensionService, eventPublisher)
@@ -111,31 +109,26 @@ namespace VirtoCommerce.ContentModule.Azure
             {
                 // url must not be absolute here (but sometime it is so, f.i. in sitemap module)
                 // we need another function to get blobs by full url
-                if (url.IsAbsoluteUrl())
+                if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
                 {
-                    var uri = new Uri(url);
                     EnsureNameIsNotCut(uri);
+                    // An absolute URL discards the configured RootPath and lets the first path
+                    // segment select the storage container. Enforce that the normalized path
+                    // stays within the configured content root to prevent cross-container access.
+                    EnsureWithinConfiguredRoot(Uri.UnescapeDataString(uri.AbsolutePath));
                     result = uri.AbsolutePath;
-                    if (uri.Query.EndsWith(DraftSuffix, StringComparison.Ordinal) && !result.EndsWith('/'))
-                    {
-                        result += DraftSuffix;
-                    }
                 }
                 else
                 {
                     result = UrlHelperExtensions.Combine(_options.RootPath, url);
+                    EnsureWithinConfiguredRoot(result);
                 }
-
-                // An absolute URL discards the configured RootPath and lets the first path
-                // segment select the storage container. Enforce that the normalized path
-                // stays within the configured content root to prevent cross-container access.
-                EnsureWithinConfiguredRoot(Uri.UnescapeDataString(result));
             }
             return result;
         }
 
-        // A file name may hold a '#' or '?'. Unescaped in a url, it ends the path, and what is left names the file's
-        // folder, or other files whose names start the same way: a delete or a move would take those.
+        // Cut at an unescaped '#' or '?', the url of a file names its folder or another file, and a delete or a move
+        // would take that.
         private void EnsureNameIsNotCut(Uri uri)
         {
             if (uri.Fragment.Length > 0 || (uri.Query.Length > 0 && !IsStorageQuery(uri.Query)))
@@ -146,8 +139,7 @@ namespace VirtoCommerce.ContentModule.Azure
 
         private bool IsStorageQuery(string query)
         {
-            query = WithoutDraftSuffix(query);
-            if (query == WithoutDraftSuffix(new Uri(GetAbsoluteUrl("/")).Query))
+            if (query == new Uri(GetAbsoluteUrl("/")).Query)
             {
                 return true;
             }
@@ -155,12 +147,6 @@ namespace VirtoCommerce.ContentModule.Azure
             var parameters = HttpUtility.ParseQueryString(query);
 
             return parameters["sv"] != null && parameters["sig"] != null && !query.Contains('/');
-        }
-
-        // The content API appends "-draft" to the whole url, so after a query it is a part of the query
-        private static string WithoutDraftSuffix(string query)
-        {
-            return query.EndsWith(DraftSuffix, StringComparison.Ordinal) ? query[..^DraftSuffix.Length] : query;
         }
 
         private void EnsureWithinConfiguredRoot(string normalizedUrl)

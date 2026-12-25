@@ -79,12 +79,16 @@ public class PublishingServices(IContentService contentService) : IPublishingSer
 
     public string GetRelativeDraftUrl(string source, bool draft)
     {
-        if (source.EndsWith("-draft"))
+        var pathLength = GetPathLength(source);
+        var path = source[..pathLength];
+        var query = source[pathLength..];
+
+        if (path.EndsWith("-draft"))
         {
-            return draft ? source : source.Substring(0, source.Length - "-draft".Length);
+            return draft ? source : path[..^"-draft".Length] + query;
         }
 
-        return draft ? source + "-draft" : source;
+        return draft ? path + "-draft" + query : source;
     }
 
     public async Task<FilePublishStatus> PublishStatusAsync(string contentType, string storeId, string relativeUrl)
@@ -105,6 +109,14 @@ public class PublishingServices(IContentService contentService) : IPublishingSer
 
     public bool IsDraft(string relativeUrl)
     {
-        return relativeUrl?.EndsWith("-draft") ?? false;
+        return relativeUrl != null && relativeUrl[..GetPathLength(relativeUrl)].EndsWith("-draft");
+    }
+
+    // In a relative url a '?' is a part of the file name
+    private static int GetPathLength(string url)
+    {
+        var queryStart = url.Contains("://") ? url.IndexOf('?') : -1;
+
+        return queryStart < 0 ? url.Length : queryStart;
     }
 }

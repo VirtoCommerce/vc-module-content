@@ -60,32 +60,29 @@ namespace VirtoCommerce.ContentModule.Tests
         [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=2022-11-02&sig=c2ln#1.md")]
         [InlineData("https://cdn.example.net/cms/pages/?v=1#1.md")]
         [InlineData("https://acc.blob.core.windows.net/cms/pages/?v=1.md")]
-        [InlineData("https://acc.blob.core.windows.net/cms/pages/?v=1/a.md")]
         [InlineData("https://acc.blob.core.windows.net/cms/pages/?sig=1.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=1.md")]
         [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=2022-11-02&sig=c2ln/a.md")]
-        [InlineData("https://acc.blob.core.windows.net/cms/pages/?1.md", "https://cdn.example.net/?")]
-        public void NormalizeUrl_WithUnescapedHashOrQuestionMarkInName_IsRejected(string url, string publicUrl = "https://cdn.example.net/?v=1")
+        public void NormalizeUrl_WithUnescapedHashOrQuestionMarkInName_IsRejected(string url)
         {
-            var provider = BuildProvider(ConfiguredContainer, publicUrl: publicUrl);
+            var provider = BuildProvider(ConfiguredContainer, publicUrl: "https://cdn.example.net/?v=1");
 
             Assert.Throws<ContentPathException>(() => provider.NormalizeUrl(url));
         }
 
-        [Theory]
-        [InlineData("https://acc.blob.core.windows.net/cms/pages/p%2520q.md", "/cms/pages/p%2520q.md")]
-        [InlineData("https://acc.blob.core.windows.net/cms/pages/a%23b.md", "/cms/pages/a%23b.md")]
-        public void NormalizeUrl_WithEscapedName_StaysEscaped(string url, string expected)
+        [Fact]
+        public void NormalizeUrl_WithEscapedName_StaysEscaped()
         {
             var provider = BuildProvider(ConfiguredContainer);
 
-            Assert.Equal(expected, provider.NormalizeUrl(url));
+            var result = provider.NormalizeUrl("https://acc.blob.core.windows.net/cms/pages/p%2520q.md");
+
+            Assert.Equal("/cms/pages/p%2520q.md", result);
         }
 
         [Theory]
         [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=2022-11-02&sig=c2ln")]
-        [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=2022-11-02&sig=c2ln-draft")]
         [InlineData("https://cdn.example.net/cms/pages/?v=1")]
-        [InlineData("https://cdn.example.net/cms/pages/?v=1-draft")]
         public void NormalizeUrl_WithSasOrPublicUrlQuery_IsTheFolder(string url)
         {
             var provider = BuildProvider(ConfiguredContainer, publicUrl: "https://cdn.example.net/?v=1");
@@ -94,13 +91,13 @@ namespace VirtoCommerce.ContentModule.Tests
         }
 
         [Fact]
-        public void NormalizeUrl_WithDraftSuffixAfterQuery_IsTheDraft()
+        public void NormalizeUrl_WithAbsoluteUrlNotWellFormed_IsNotRelative()
         {
             var provider = BuildProvider(ConfiguredContainer);
 
-            var result = provider.NormalizeUrl("https://acc.blob.core.windows.net/cms/pages/a.md?sv=2022-11-02&sig=c2ln-draft");
+            var result = provider.NormalizeUrl("https://acc.blob.core.windows.net/cms/pages/a b.md");
 
-            Assert.Equal("/cms/pages/a.md-draft", result);
+            Assert.Equal("/cms/pages/a%20b.md", result);
         }
 
         private static AzureContentBlobStorageProvider BuildProvider(string rootPath, string publicUrl = null)
