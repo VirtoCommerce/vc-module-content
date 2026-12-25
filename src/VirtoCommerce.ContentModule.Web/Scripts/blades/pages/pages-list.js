@@ -51,7 +51,7 @@ angular.module('virtoCommerce.contentModule')
                     if (result != null) {
                         contentApi.createFolder(
                             { contentType: blade.contentType, storeId: blade.storeId },
-                            { name: result, parentUrl: blade.currentEntity.url },
+                            { name: result, parentUrl: blade.currentEntity.relativeUrl },
                             blade.refresh,
                             function (error) { bladeNavigationService.setError('Error ' + error.status, blade); }
                         );

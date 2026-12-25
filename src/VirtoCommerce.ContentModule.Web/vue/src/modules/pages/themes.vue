@@ -129,7 +129,7 @@ function openTheme(theme: ContentFile) {
   openBlade({
     name: "ContentFiles",
     param: storeId.value,
-    options: { contentType: "themes", store: store.value, root: theme.relativeUrl, rootUrl: theme.url, title: theme.name },
+    options: { contentType: "themes", store: store.value, root: theme.relativeUrl, title: theme.name },
     onOpen: () => (activeItemId.value = theme.relativeUrl),
     onClose: () => (activeItemId.value = undefined),
   });
