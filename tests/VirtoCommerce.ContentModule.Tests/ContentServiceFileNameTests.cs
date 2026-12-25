@@ -6,14 +6,9 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Options;
 using Moq;
-using VirtoCommerce.AssetsModule.Core.Services;
-using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Data.Services;
-using VirtoCommerce.ContentModule.FileSystem;
 using VirtoCommerce.Platform.Core.Events;
-using VirtoCommerce.StoreModule.Core.Services;
 using Xunit;
 
 namespace VirtoCommerce.ContentModule.Tests;
@@ -105,12 +100,8 @@ public sealed class ContentServiceFileNameTests : IDisposable
 
     private ContentService CreateService(IHttpClientFactory httpClientFactory = null, string publicUrl = "https://localhost/cms-content/")
     {
-        var fileExtensionService = new Mock<IFileExtensionService>();
-        fileExtensionService.Setup(x => x.IsExtensionAllowedAsync(It.IsAny<string>())).ReturnsAsync(true);
-
-        var options = Options.Create(new FileSystemContentBlobOptions { RootPath = _contentRoot, PublicUrl = publicUrl });
-        var factory = new FileSystemContentBlobStorageProviderFactory(options, fileExtensionService.Object, Mock.Of<IEventPublisher>());
-        var resolver = new ContentPathResolver(Options.Create(new ContentOptions()), Mock.Of<IStoreService>());
+        var factory = ContentStorageTestServices.CreateFactory(_contentRoot, publicUrl);
+        var resolver = ContentStorageTestServices.CreateResolver();
 
         return new ContentService(factory, resolver, Mock.Of<IEventPublisher>(), httpClientFactory ?? Mock.Of<IHttpClientFactory>());
     }

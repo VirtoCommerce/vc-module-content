@@ -70,19 +70,18 @@ const clients = useContentClients();
 const contentType = computed<ContentType>(() => options.value?.contentType ?? "pages");
 const root = computed(() => options.value?.root ?? "");
 const moving = computed(() => options.value?.items ?? []);
-const folderUrl = ref(root.value);
+const folderUrl = ref(trimSlashEnd(root.value));
 const folders = ref<ContentFile[]>([]);
 
 const crumbs = computed(() => folderCrumbs(root.value, folderUrl.value, options.value?.rootTitle ?? t("CONTENT.PAGES.FILES.ROOT"), navigate));
 
-const target = computed(() => trimSlashEnd(folderUrl.value));
 /** a folder can't go into itself or below itself, and items can't "move" to where they are */
 const movingFolders = computed(() => moving.value.filter(isFolder).map((x) => trimSlashEnd(x.relativeUrl)));
 const canMoveHere = computed(
   () =>
     !!moving.value.length &&
-    target.value !== trimSlashEnd(options.value?.from) &&
-    !movingFolders.value.some((f) => target.value === f || target.value.startsWith(f + "/")),
+    folderUrl.value !== trimSlashEnd(options.value?.from) &&
+    !movingFolders.value.some((f) => folderUrl.value === f || folderUrl.value.startsWith(f + "/")),
 );
 
 const { loading: listLoading, action: load } = useAsync(async () => {
@@ -91,7 +90,7 @@ const { loading: listLoading, action: load } = useAsync(async () => {
 });
 
 function navigate(url: string) {
-  folderUrl.value = url;
+  folderUrl.value = trimSlashEnd(url);
   load();
 }
 
@@ -99,7 +98,7 @@ const { loading: moveLoading, action: moveHere } = useAsync(async () => {
   const client = await clients.content();
   // all at once, as the AngularJS paste did
   await Promise.all(
-    moving.value.map((item) => client.moveContent(contentType.value, param.value!, undraft(item.relativeUrl), `${target.value}/${encodeURIComponent(undraft(item.name)!)}`)),
+    moving.value.map((item) => client.moveContent(contentType.value, param.value!, undraft(item.relativeUrl), `${folderUrl.value}/${encodeURIComponent(undraft(item.name)!)}`)),
   );
   await callParent("reload").catch(() => undefined);
   await closeSelf();

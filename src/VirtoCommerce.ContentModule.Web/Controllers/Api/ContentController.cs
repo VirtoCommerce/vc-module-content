@@ -320,11 +320,10 @@ public class ContentController(
         {
             var (srcPath, query) = srcFile.SplitQuery();
             var ext = Path.GetExtension(srcPath);
-            var fullFilename = Path.GetFileNameWithoutExtension(srcPath);
             var filename = srcPath.GetFileNameWithoutLanguage();
             var lang = srcPath.GetLanguage();
             var langSuffix = lang.IsNullOrEmpty() ? string.Empty : $".{lang}";
-            var path = srcPath.Substring(0, srcPath.Length - fullFilename.Length - ext.Length);
+            var path = srcPath[..^Path.GetFileName(srcPath).Length];
             var index = 0;
             do
             {

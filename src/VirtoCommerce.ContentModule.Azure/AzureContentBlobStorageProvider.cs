@@ -142,17 +142,22 @@ namespace VirtoCommerce.ContentModule.Azure
             }
         }
 
+        private Uri GetBaseUri()
+        {
+            return new Uri(GetAbsoluteUrl("/"));
+        }
+
         // The storage url or PublicUrl may have a path of its own before the container
         private string GetPathFromContainer(Uri uri)
         {
-            var baseUri = new Uri(new Uri(GetAbsoluteUrl("/")).GetLeftPart(UriPartial.Path));
+            var baseUri = GetBaseUri();
 
             return baseUri.IsBaseOf(uri) ? "/" + uri.AbsolutePath[baseUri.AbsolutePath.Length..] : uri.AbsolutePath;
         }
 
         private bool IsStorageQuery(string query)
         {
-            if (query == new Uri(GetAbsoluteUrl("/")).Query)
+            if (query == GetBaseUri().Query)
             {
                 return true;
             }

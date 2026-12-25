@@ -34,7 +34,7 @@ public static class ContentItemConverter
         return queryStart < 0 ? (url, string.Empty) : (url[..queryStart], url[queryStart..]);
     }
 
-    // A storage provider decodes the url it is given, so a name goes into a url escaped. A '/' stays a separator.
+    // A '/' stays: the name of an archive entry holds its folders
     public static string EscapeName(this string name)
     {
         return name.Replace("%", "%25").Replace("#", "%23").Replace("?", "%3F");

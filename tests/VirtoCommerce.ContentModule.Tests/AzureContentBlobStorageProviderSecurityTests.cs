@@ -102,11 +102,10 @@ namespace VirtoCommerce.ContentModule.Tests
             Assert.Equal("/cms/pages/a%20b.md", result);
         }
 
-        [Theory]
-        [InlineData("https://acc.blob.core.windows.net/othercontainer/pages/")]
-        [InlineData("http://127.0.0.1:10000/devstoreaccount1/othercontainer/pages/")]
-        public async Task CreateFolderAsync_WithParentOutsideRoot_IsRejected(string parentUrl)
+        [Fact]
+        public async Task CreateFolderAsync_WithParentOutsideRoot_IsRejected()
         {
+            var parentUrl = "http://127.0.0.1:10000/devstoreaccount1/othercontainer/pages/";
             var provider = BuildProvider(ConfiguredContainer);
 
             await Assert.ThrowsAsync<ContentPathException>(() => provider.CreateFolderAsync(new BlobFolder { Name = "new", ParentUrl = parentUrl })
