@@ -139,7 +139,7 @@ export async function renameBlog(client: ContentClient, storeId: string, oldName
 
 export function parsePageName(fileName: string, languages: string[]) {
   const parts = undraft(fileName)!.split(".");
-  const extension = parts.length > 1 ? parts.pop()! : "md";
+  const extension = parts.length > 1 ? parts.pop()! : "";
   let language: string | undefined;
   const candidate = parts.length > 1 ? parts[parts.length - 1] : "";
   if (languages.some((x) => x.toLowerCase() === candidate.toLowerCase())) {
@@ -156,15 +156,16 @@ export const buildPageName = (pageName: string, language: string | undefined, ex
 export type FrontMatter = Record<string, unknown>;
 
 export function parseFrontMatter(raw: string): { metadata: FrontMatter; content: string } {
-  const match = /^\s*---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(raw);
+  const match = /^\s*---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)??---[ \t]*(?:\r?\n|$)/.exec(raw);
   if (!match) return { metadata: {}, content: raw };
   let metadata: FrontMatter = {};
   try {
-    metadata = (YAML.parse(match[1]) as FrontMatter) ?? {};
+    metadata = (YAML.parse(match[1] ?? "") as FrontMatter) ?? {};
   } catch {
     // unreadable front matter: keep the text, show no metadata
     return { metadata: {}, content: raw };
   }
+  if (typeof metadata !== "object" || Array.isArray(metadata)) return { metadata: {}, content: raw };
   return { metadata, content: raw.slice(match[0].length).trim() };
 }
 

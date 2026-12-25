@@ -101,14 +101,17 @@ angular.module('virtoCommerce.contentModule')
                             // 1. avoid automatic response result string converting to array;
                             // 2. parse metadata as needed.
                             transformResponse: function(rawData) {
-                                var match = /^\s*---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(rawData);
+                                var match = /^\s*---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)??---[ \t]*(?:\r?\n|$)/.exec(rawData);
                                 if (!match) {
                                     return { content: rawData };
                                 }
                                 var parsedYAML;
                                 try {
-                                    parsedYAML = YAML.parse(match[1]);
+                                    parsedYAML = YAML.parse(match[1] || '') || {};
                                 } catch (error) {
+                                    return { content: rawData };
+                                }
+                                if (typeof parsedYAML !== 'object' || _.isArray(parsedYAML)) {
                                     return { content: rawData };
                                 }
                                 return {
