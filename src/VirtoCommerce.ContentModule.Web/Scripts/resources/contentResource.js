@@ -25,7 +25,7 @@ angular.module('virtoCommerce.contentModule')
         ])
     .factory('virtoCommerce.contentModule.contentApi',
         [
-            '$resource', 'moment', function($resource, moment) {
+            '$resource', 'moment', 'virtoCommerce.contentModule.files-draft', function($resource, moment, filesDraftService) {
                 return $resource('api/content/:contentType/:storeId',
                     null,
                     {
@@ -101,13 +101,19 @@ angular.module('virtoCommerce.contentModule')
                             // 1. avoid automatic response result string converting to array;
                             // 2. parse metadata as needed.
                             transformResponse: function(rawData) {
-                                var retVal = {};
-                                var parts = rawData.split('---');
-                                if (parts.length > 2) { // parts[0] is left empty
-                                    retVal.content = parts.slice(2).join('---').trim();
-                                    var parsedMetadata = [];
-                                    var parsedYAML = YAML.parse(parts[1].trim());
-                                    retVal.metadata = _.map(parsedYAML,
+                                var match = /^\s*---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(rawData);
+                                if (!match) {
+                                    return { content: rawData };
+                                }
+                                var parsedYAML;
+                                try {
+                                    parsedYAML = YAML.parse(match[1]);
+                                } catch (error) {
+                                    return { content: rawData };
+                                }
+                                return {
+                                    content: rawData.slice(match[0].length).trim(),
+                                    metadata: _.map(parsedYAML,
                                         function(val, key) {
                                             if (!_.isArray(val)) {
                                                 val = [val];
@@ -116,11 +122,8 @@ angular.module('virtoCommerce.contentModule')
                                                 name: key,
                                                 values: _.map(val, function(v) { return { value: v }; })
                                             };
-                                        });
-                                } else {
-                                    retVal.content = rawData;
-                                }
-                                return retVal;
+                                        })
+                                };
                             }
                         },
                         // post data as multipart form
@@ -168,25 +171,12 @@ angular.module('virtoCommerce.contentModule')
                                     metadata.permalink = '/' + metadata.permalink;
                                 }
 
-                                var blobName = currentEntity.name;
-                                var blobNameExtension = '.md';
-                                var idx = blobName.lastIndexOf('.');
-                                if (idx >= 0) {
-                                    blobNameExtension = blobName.substring(idx);
-                                    blobName = blobName.substring(0, idx);
-                                }
-
-                                var hasFrontMatter = /^\.(md|html?|liquid)$/i.test(blobNameExtension);
-                                var dataToSave = hasFrontMatter
+                                var dataToSave = filesDraftService.hasFrontMatter(currentEntity.name)
                                     ? '---\n' + YAML.stringify(metadata) + '\n---\n' + (currentEntity.content || '').trim()
                                     : currentEntity.content || '';
 
-                                if (currentEntity.language && !blobName.endsWith('.' + currentEntity.language)) {
-                                    blobName += '.' + currentEntity.language;
-                                }
-
                                 var fd = new FormData();
-                                fd.append(blobName + blobNameExtension, dataToSave);
+                                fd.append(currentEntity.name, dataToSave);
                                 return fd;
                             },
                             isArray: true

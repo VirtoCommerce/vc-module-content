@@ -42,6 +42,10 @@ angular.module('virtoCommerce.contentModule')
         }
 
 
+        this.hasFrontMatter = function (name) {
+            return /\.(md|html?|liquid)(-draft)?$/i.test(name);
+        };
+
         this.getTemplateKey = function (blade) {
             return `${blade.contentType}::${$this.getDraftFileName(blade)}`;
         };

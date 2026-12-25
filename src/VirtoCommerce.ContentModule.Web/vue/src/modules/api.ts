@@ -142,10 +142,8 @@ export function parsePageName(fileName: string, languages: string[]) {
   const extension = parts.length > 1 ? parts.pop()! : "md";
   let language: string | undefined;
   const candidate = parts.length > 1 ? parts[parts.length - 1] : "";
-  const match = languages.find((x) => x.toLowerCase() === candidate.toLowerCase());
-  if (match) {
-    parts.pop();
-    language = match;
+  if (languages.some((x) => x.toLowerCase() === candidate.toLowerCase())) {
+    language = parts.pop();
   }
   return { pageName: parts.join("."), language, extension };
 }
