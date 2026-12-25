@@ -175,7 +175,9 @@ namespace VirtoCommerce.ContentModule.Data.Services
 
         public async Task<ContentFile> DownloadContentAsync(string contentType, string storeId, string srcUrl, string folderPath)
         {
-            var fileName = Uri.UnescapeDataString(Path.GetFileName(new Uri(srcUrl).AbsolutePath));
+            // "/get?id=1" and "/get?id=2" differ only in the query
+            var path = new Uri(srcUrl).AbsolutePath;
+            var fileName = Path.GetFileName(Uri.UnescapeDataString(Path.HasExtension(path) ? path : srcUrl));
 
             // check the content type and the store first: nothing is downloaded for a folder that cannot be resolved
             _ = GetStorageProvider(contentType, storeId);
@@ -230,7 +232,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
             contentFile.Name = blob.Name;
             contentFile.RelativeUrl = blob.RelativeUrl;
             contentFile.ParentUrl = folderPath;
-            contentFile.Url = blob.Url;
+            contentFile.Url = blob.Url.RemoveGetParameters();
             return contentFile;
         }
     }

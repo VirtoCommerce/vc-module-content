@@ -87,17 +87,28 @@ public sealed class ContentServiceFileNameTests : IDisposable
         Assert.Equal("p%20q.md", result.Name);
     }
 
+    [Fact]
+    public async Task SaveContentAsync_WithQueryInStorageUrl_ReturnsTheUrlWithoutIt()
+    {
+        using var content = new MemoryStream(Encoding.UTF8.GetBytes("new"));
+        var service = CreateService(publicUrl: "https://localhost/cms-content/?sv=1&sig=secret");
+
+        var result = await service.SaveContentAsync(ContentType, StoreId, "", "a.md", content);
+
+        Assert.DoesNotContain("?", result.Url);
+    }
+
     private string ReadFile(string name)
     {
         return File.ReadAllText(Path.Combine(_storeFolder, name));
     }
 
-    private ContentService CreateService(IHttpClientFactory httpClientFactory = null)
+    private ContentService CreateService(IHttpClientFactory httpClientFactory = null, string publicUrl = "https://localhost/cms-content/")
     {
         var fileExtensionService = new Mock<IFileExtensionService>();
         fileExtensionService.Setup(x => x.IsExtensionAllowedAsync(It.IsAny<string>())).ReturnsAsync(true);
 
-        var options = Options.Create(new FileSystemContentBlobOptions { RootPath = _contentRoot, PublicUrl = "https://localhost/cms-content/" });
+        var options = Options.Create(new FileSystemContentBlobOptions { RootPath = _contentRoot, PublicUrl = publicUrl });
         var factory = new FileSystemContentBlobStorageProviderFactory(options, fileExtensionService.Object, Mock.Of<IEventPublisher>());
         var resolver = new ContentPathResolver(Options.Create(new ContentOptions()), Mock.Of<IStoreService>());
 

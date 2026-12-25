@@ -8,12 +8,12 @@ namespace VirtoCommerce.ContentModule.Tests;
 public sealed class DocumentIdentifierHelperTests
 {
     [Fact]
-    public void ParseId_WithNonAsciiUrl_ReturnsTheSameUrl()
+    public void GenerateId_WithNonAsciiUrl_KeepsTheUrlEscaped()
     {
-        var id = DocumentIdentifierHelper.GenerateId("Store1", "pages", new ContentFile { RelativeUrl = "/й.md" });
+        var id = DocumentIdentifierHelper.GenerateId("Store1", "pages", new ContentFile { RelativeUrl = "/оплата.md" });
 
-        var result = DocumentIdentifierHelper.ParseId(id);
-
-        Assert.Equal(("Store1", "pages", "/й.md"), result);
+        Assert.DoesNotContain('+', id);
+        Assert.DoesNotContain('/', id);
+        Assert.Equal(("Store1", "pages", "/%D0%BE%D0%BF%D0%BB%D0%B0%D1%82%D0%B0.md"), DocumentIdentifierHelper.ParseId(id));
     }
 }
