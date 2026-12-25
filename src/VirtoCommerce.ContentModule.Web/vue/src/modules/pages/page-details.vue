@@ -193,7 +193,7 @@ function preview() {
   if (!storeUrl) return showInfo(t("CONTENT.ALERTS.NO_STORE_URL"));
   // the storefront's designer preview takes the document id the AngularJS editor builds
   const real = file.value?.hasChanges ? `${relativeUrl.value}-draft` : relativeUrl.value;
-  const documentId = btoa(`${storeId.value}::${contentType.value}::${real}`.replace(/[\u0080-\uFFFF]+/g, encodeURIComponent)).replace(/=/g, "-");
+  const documentId = btoa(`${storeId.value}::${contentType.value}::${real}`.replace(/[>?\u007F-\uFFFF]+/g, encodeURIComponent).replace(/~/g, "%7E")).replace(/=/g, "-");
   window.open(`${storeUrl}/designer-preview?pageId=${encodeURIComponent(documentId)}`, "_blank");
 }
 

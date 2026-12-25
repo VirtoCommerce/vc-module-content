@@ -12,8 +12,8 @@ internal static class DocumentIdentifierHelper
 {
     public static string GenerateId(string storeId, string contentType, ContentItem file)
     {
-        // Base64 of a non-ASCII string can contain '+' and '/', which a search engine may refuse in a document key
-        var id = Regex.Replace($"{storeId}::{contentType}::{file.RelativeUrl}", @"[^\x00-\x7F]+", x => Uri.EscapeDataString(x.Value));
+        // Base64 of '>', '?', '~' or a non-ASCII string can contain '+' and '/', which a search engine may refuse in a document key
+        var id = Regex.Replace($"{storeId}::{contentType}::{file.RelativeUrl}", @"[>?\u007F-\uFFFF]+", x => Uri.EscapeDataString(x.Value)).Replace("~", "%7E");
 
         return Convert.ToBase64String(Encoding.ASCII.GetBytes(id)).Replace('=', '-');
     }
