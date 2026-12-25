@@ -18,7 +18,6 @@ using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Core.Search;
 using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.ContentModule.Data.Extensions;
-using VirtoCommerce.ContentModule.Data.Model;
 using VirtoCommerce.ContentModule.Web.Filters;
 using VirtoCommerce.ContentModule.Web.Validators;
 using VirtoCommerce.Platform.Core.Common;
@@ -462,8 +461,6 @@ public class ContentController(
             logger.LogError("An error occurred while uploading the file. Error message: {error}", ex.Message);
             return BadRequest();
         }
-
-        ContentCacheRegion.ExpireContent(($"content-{storeId}"));
 
         var files = await publishingService.SetFilesStatuses(retVal);
 

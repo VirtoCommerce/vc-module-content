@@ -42,11 +42,8 @@ namespace VirtoCommerce.ContentModule.Data.Services
             var storageProvider = GetStorageProvider(contentType, storeId);
             await storageProvider.RemoveAsync(urls);
 
-            ContentCacheRegion.ExpireRegion();
-
             var changedEntries = urls.Select(x => ContentItemConverter.CreateChangedEntry(x, null, EntryState.Deleted));
-            var changedEvent = new ContentFileChangedEvent(contentType, storeId, changedEntries);
-            await _eventPublisher.Publish(changedEvent);
+            await PublishChangesAsync(contentType, storeId, changedEntries);
         }
 
         public async Task MoveContentAsync(string contentType, string storeId, string oldPath, string newPath)
@@ -54,11 +51,8 @@ namespace VirtoCommerce.ContentModule.Data.Services
             var storageProvider = GetStorageProvider(contentType, storeId);
             await storageProvider.MoveAsyncPublic(oldPath, newPath);
 
-            ContentCacheRegion.ExpireRegion();
-
             var changedEntry = ContentItemConverter.CreateChangedEntry(oldPath, newPath);
-            var changedEvent = new ContentFileChangedEvent(contentType, storeId, [changedEntry]);
-            await _eventPublisher.Publish(changedEvent);
+            await PublishChangesAsync(contentType, storeId, [changedEntry]);
         }
 
         public async Task CopyContentAsync(string contentType, string storeId, string srcPath, string destPath)
@@ -71,8 +65,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
             await storageProvider.CopyAsync(srcPath, destPath);
 
             var changedEntry = ContentItemConverter.CreateChangedEntry(null, destPath);
-            var changedEvent = new ContentFileChangedEvent(contentType, storeId, [changedEntry]);
-            await _eventPublisher.Publish(changedEvent);
+            await PublishChangesAsync(contentType, storeId, [changedEntry]);
         }
 
         public async Task<ContentFile> GetFileAsync(string contentType, string storeId, string relativeUrl)
@@ -168,8 +161,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
                 }
             }
 
-            var changedEvent = new ContentFileChangedEvent(contentType, storeId, changedEntries);
-            await _eventPublisher.Publish(changedEvent);
+            await PublishChangesAsync(contentType, storeId, changedEntries);
 
             //remove archive after unpack
             await storageProvider.RemoveAsync([archivePath]);
@@ -177,7 +169,6 @@ namespace VirtoCommerce.ContentModule.Data.Services
 
         public async Task<ContentFile> DownloadContentAsync(string contentType, string storeId, string srcUrl, string folderPath)
         {
-            // "/get?id=1" and "/get?id=2" differ only in the query
             var path = new Uri(srcUrl).AbsolutePath;
             var fileName = Path.GetFileName(Uri.UnescapeDataString(Path.HasExtension(path) ? path : srcUrl));
 
@@ -202,8 +193,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
             var result = await CreateContentFile(storageProvider, targetFilePath, folderPath);
 
             var changedEntry = ContentItemConverter.CreateChangedEntry(null, targetFilePath);
-            var changedEvent = new ContentFileChangedEvent(contentType, storeId, [changedEntry]);
-            await _eventPublisher.Publish(changedEvent);
+            await PublishChangesAsync(contentType, storeId, [changedEntry]);
 
             return result;
         }
@@ -216,8 +206,15 @@ namespace VirtoCommerce.ContentModule.Data.Services
             await src.CopyToAsync(dest);
 
             var changedEntry = ContentItemConverter.CreateChangedEntry(null, destFile);
-            var changedEvent = new ContentFileChangedEvent(contentType, storeId, [changedEntry]);
-            await _eventPublisher.Publish(changedEvent);
+            await PublishChangesAsync(contentType, storeId, [changedEntry]);
+        }
+
+        private Task PublishChangesAsync(string contentType, string storeId, IEnumerable<GenericChangedEntry<ContentFile>> changedEntries)
+        {
+            ContentCacheRegion.ExpireRegion();
+
+            var changedEvent = new ContentFileChangedEvent(contentType, storeId, changedEntries);
+            return _eventPublisher.Publish(changedEvent);
         }
 
         private IBlobContentStorageProvider GetStorageProvider(string contentType, string storeId)
