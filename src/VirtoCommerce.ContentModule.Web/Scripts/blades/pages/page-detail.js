@@ -98,12 +98,16 @@ angular.module('virtoCommerce.contentModule')
                         fillMetadata(data);
                         updateToolbarCommands();
                     };
-                    var onError = function (error) { bladeNavigationService.setError('Error ' + error.status, blade); };
+                    var onError = function (error) {
+                        bladeNavigationService.setError('Error ' + error.status, blade);
+                    };
 
                     if ($scope.hasFrontMatter) {
                         contentApi.getWithMetadata(request, onLoaded, onError);
                     } else {
-                        contentApi.get(request, function (results) { onLoaded({ content: results.data }); }, onError);
+                        contentApi.get(request, function (results) {
+                            onLoaded({ content: results.data });
+                        }, onError);
                     }
 
                     loadSearchIndex();

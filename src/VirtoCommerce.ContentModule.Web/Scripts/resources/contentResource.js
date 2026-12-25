@@ -175,7 +175,7 @@ angular.module('virtoCommerce.contentModule')
                                 }
 
                                 var dataToSave = filesDraftService.hasFrontMatter(currentEntity.name)
-                                    ? '---\n' + YAML.stringify(metadata) + '\n---\n' + (currentEntity.content || '').trim()
+                                    ? `---\n${YAML.stringify(metadata)}\n---\n${(currentEntity.content || '').trim()}`
                                     : currentEntity.content || '';
 
                                 var fd = new FormData();
