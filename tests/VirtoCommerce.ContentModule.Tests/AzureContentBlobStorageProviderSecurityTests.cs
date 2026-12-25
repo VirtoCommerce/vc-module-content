@@ -59,12 +59,26 @@ namespace VirtoCommerce.ContentModule.Tests
         [InlineData("https://acc.blob.core.windows.net/cms/pages/a?1.md")]
         [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=2022-11-02&sig=c2ln#1.md")]
         [InlineData("https://cdn.example.net/cms/pages/?v=1#1.md")]
-        public void NormalizeUrl_WithUnescapedHashOrQuestionMarkInName_IsRejected(string url)
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?v=1.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?v=1/a.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?sig=1.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?sv=2022-11-02&sig=c2ln/a.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/?1.md", "https://cdn.example.net/?")]
+        public void NormalizeUrl_WithUnescapedHashOrQuestionMarkInName_IsRejected(string url, string publicUrl = "https://cdn.example.net/?v=1")
         {
-            var provider = BuildProvider(ConfiguredContainer, publicUrl: "https://cdn.example.net/?v=1");
+            var provider = BuildProvider(ConfiguredContainer, publicUrl: publicUrl);
 
-            // Cut at the '#' or '?', the url would name the folder, or other files whose names start the same way
             Assert.Throws<ContentPathException>(() => provider.NormalizeUrl(url));
+        }
+
+        [Theory]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/p%2520q.md", "/cms/pages/p%2520q.md")]
+        [InlineData("https://acc.blob.core.windows.net/cms/pages/a%23b.md", "/cms/pages/a%23b.md")]
+        public void NormalizeUrl_WithEscapedName_StaysEscaped(string url, string expected)
+        {
+            var provider = BuildProvider(ConfiguredContainer);
+
+            Assert.Equal(expected, provider.NormalizeUrl(url));
         }
 
         [Theory]
