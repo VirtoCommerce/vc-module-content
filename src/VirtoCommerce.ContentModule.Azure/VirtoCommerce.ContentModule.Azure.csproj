@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     
-    <PackageReference Include="VirtoCommerce.AzureBlobAssetsModule.Core" Version="3.1009.0" />
+    <PackageReference Include="VirtoCommerce.AzureBlobAssetsModule.Core" Version="3.1012.0-alpha.237-vcst-service-principal-connection" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\VirtoCommerce.ContentModule.Core\VirtoCommerce.ContentModule.Core.csproj" />
