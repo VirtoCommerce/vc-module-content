@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -20,7 +21,7 @@ internal static class ContentStorageTestServices
     public static FileSystemContentBlobStorageProviderFactory CreateFactory(string contentRoot, string publicUrl = "https://localhost/cms-content/")
     {
         var fileExtensionService = new Mock<IFileExtensionService>();
-        fileExtensionService.Setup(x => x.IsExtensionAllowedAsync(It.IsAny<string>())).ReturnsAsync(true);
+        fileExtensionService.Setup(x => x.IsExtensionAllowedAsync(It.IsAny<string>())).ReturnsAsync((string x) => !x.EndsWith(".exe", StringComparison.OrdinalIgnoreCase));
 
         var options = Options.Create(new FileSystemContentBlobOptions { RootPath = contentRoot, PublicUrl = publicUrl });
 

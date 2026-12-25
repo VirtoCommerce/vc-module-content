@@ -7,6 +7,7 @@ using Newtonsoft.Json;
 using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.ContentModule.Data.ExportImport;
 using VirtoCommerce.ContentModule.Data.Model;
+using VirtoCommerce.Platform.Core.Exceptions;
 using VirtoCommerce.Platform.Core.ExportImport;
 using Xunit;
 
@@ -26,7 +27,7 @@ public sealed class ContentExportImportTests : IDisposable
     }
 
     [Fact]
-    public async Task DoImportAsync_ExpiresTheContentCache()
+    public async Task DoImportAsync_WithRefusedFile_ExpiresTheContentCache()
     {
         var storeFolder = Path.Combine(_contentRoot, "Pages", StoreId);
         Directory.CreateDirectory(storeFolder);
@@ -39,14 +40,19 @@ public sealed class ContentExportImportTests : IDisposable
                 new ContentFolder
                 {
                     Url = $"Pages/{StoreId}",
-                    Files = [new ContentFile { Url = $"Pages/{StoreId}/a.md", Data = Encoding.UTF8.GetBytes("content") }],
+                    Files =
+                    [
+                        new ContentFile { Url = $"Pages/{StoreId}/a.md", Data = Encoding.UTF8.GetBytes("content") },
+                        new ContentFile { Url = $"Pages/{StoreId}/c.exe", Data = Encoding.UTF8.GetBytes("content") },
+                    ],
                 },
             },
         });
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
         var changeToken = ContentCacheRegion.CreateChangeToken();
 
-        await exportImport.DoImportAsync(stream, new ExportImportOptions { HandleBinaryData = true }, _ => { }, TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<PlatformException>(() =>
+            exportImport.DoImportAsync(stream, new ExportImportOptions { HandleBinaryData = true }, _ => { }, TestContext.Current.CancellationToken));
 
         Assert.Equal("content", await File.ReadAllTextAsync(Path.Combine(storeFolder, "a.md"), TestContext.Current.CancellationToken));
         Assert.True(changeToken.HasChanged);

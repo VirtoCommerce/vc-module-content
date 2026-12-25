@@ -13,6 +13,7 @@ using VirtoCommerce.ContentModule.Core.Services;
 using VirtoCommerce.ContentModule.Data.Model;
 using VirtoCommerce.ContentModule.Data.Services;
 using VirtoCommerce.Platform.Core.Events;
+using VirtoCommerce.Platform.Core.Exceptions;
 using Xunit;
 
 namespace VirtoCommerce.ContentModule.Tests;
@@ -61,6 +62,27 @@ public sealed class ContentServiceFileNameTests : IDisposable
         await CreateService().UnpackAsync(ContentType, StoreId, "a.zip", "dest");
 
         Assert.True(File.Exists(Path.Combine(_storeFolder, "dest", "sub", "p%20q.md")));
+    }
+
+    [Fact]
+    public async Task UnpackAsync_WithRefusedEntry_ExpiresTheContentCache()
+    {
+        await using (var archive = await ZipFile.OpenAsync(Path.Combine(_storeFolder, "a.zip"), ZipArchiveMode.Create, TestContext.Current.CancellationToken))
+        {
+            await using (var writer = new StreamWriter(await archive.CreateEntry("a.md").OpenAsync(TestContext.Current.CancellationToken)))
+            {
+                await writer.WriteAsync("content");
+            }
+
+            archive.CreateEntry("c.exe");
+        }
+
+        var changeToken = ContentCacheRegion.CreateChangeToken();
+
+        await Assert.ThrowsAsync<PlatformException>(() => CreateService().UnpackAsync(ContentType, StoreId, "a.zip", "dest"));
+
+        Assert.Equal("content", ReadFile(Path.Combine("dest", "a.md")));
+        Assert.True(changeToken.HasChanged);
     }
 
     [Fact]

@@ -128,11 +128,17 @@ namespace VirtoCommerce.ContentModule.Data.ExportImport
                             await reader.DeserializeArrayWithPagingAsync<ContentFolder>(_jsonSerializer, _batchSize,
                                 items =>
                                 {
-                                    foreach (var item in items)
+                                    try
                                     {
-                                        SaveContentFolderRecursive(item, progressCallback);
+                                        foreach (var item in items)
+                                        {
+                                            SaveContentFolderRecursive(item, progressCallback);
+                                        }
                                     }
-                                    ContentCacheRegion.ExpireRegion();
+                                    finally
+                                    {
+                                        ContentCacheRegion.ExpireRegion();
+                                    }
                                     return Task.CompletedTask;
                                 }, processedCount =>
                                 {

@@ -40,7 +40,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
         public async Task DeleteContentAsync(string contentType, string storeId, string[] urls)
         {
             var storageProvider = GetStorageProvider(contentType, storeId);
-            await storageProvider.RemoveAsync(urls);
+            await ChangeStorageAsync(() => storageProvider.RemoveAsync(urls));
 
             var changedEntries = urls.Select(x => ContentItemConverter.CreateChangedEntry(x, null, EntryState.Deleted));
             await PublishChangesAsync(contentType, storeId, changedEntries);
@@ -49,7 +49,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
         public async Task MoveContentAsync(string contentType, string storeId, string oldPath, string newPath)
         {
             var storageProvider = GetStorageProvider(contentType, storeId);
-            await storageProvider.MoveAsyncPublic(oldPath, newPath);
+            await ChangeStorageAsync(() => storageProvider.MoveAsyncPublic(oldPath, newPath));
 
             var changedEntry = ContentItemConverter.CreateChangedEntry(oldPath, newPath);
             await PublishChangesAsync(contentType, storeId, [changedEntry]);
@@ -62,7 +62,7 @@ namespace VirtoCommerce.ContentModule.Data.Services
 
             // note: This method used only for default themes copying that we use string.
             // Empty instead storeId because default themes placed only in root content folder
-            await storageProvider.CopyAsync(srcPath, destPath);
+            await ChangeStorageAsync(() => storageProvider.CopyAsync(srcPath, destPath));
 
             var changedEntry = ContentItemConverter.CreateChangedEntry(null, destPath);
             await PublishChangesAsync(contentType, storeId, [changedEntry]);
@@ -137,29 +137,32 @@ namespace VirtoCommerce.ContentModule.Data.Services
 
             var changedEntries = new List<GenericChangedEntry<ContentFile>>();
 
-            await using (var stream = await storageProvider.OpenReadAsync(archivePath))
-            using (var archive = new ZipArchive(stream))
+            await ChangeStorageAsync(async () =>
             {
-                // count number of root folders, if one, we use our standard approach of ignoring root folder
-                var foldersCount = archive.Entries.Where(x => x.FullName.Split('/').Length > 1 || x.FullName.EndsWith("/"))
-                    .Select(f => f.FullName.Split('/')[0])
-                    .Distinct()
-                    .Count();
-
-                foreach (var entry in archive.Entries)
+                await using (var stream = await storageProvider.OpenReadAsync(archivePath))
+                using (var archive = new ZipArchive(stream))
                 {
-                    if (!entry.FullName.EndsWith("/"))
-                    {
-                        var fileName = foldersCount == 1 ? string.Join("/", entry.FullName.Split('/').Skip(1)) : entry.FullName;
-                        var fullPath = Path.Combine(destPath, fileName.EscapeName());
+                    // count number of root folders, if one, we use our standard approach of ignoring root folder
+                    var foldersCount = archive.Entries.Where(x => x.FullName.Split('/').Length > 1 || x.FullName.EndsWith("/"))
+                        .Select(f => f.FullName.Split('/')[0])
+                        .Distinct()
+                        .Count();
 
-                        await using var entryStream = entry.Open();
-                        await using var targetStream = await storageProvider.OpenWriteAsync(fullPath);
-                        await entryStream.CopyToAsync(targetStream);
-                        changedEntries.Add(ContentItemConverter.CreateChangedEntry(null, fullPath));
+                    foreach (var entry in archive.Entries)
+                    {
+                        if (!entry.FullName.EndsWith("/"))
+                        {
+                            var fileName = foldersCount == 1 ? string.Join("/", entry.FullName.Split('/').Skip(1)) : entry.FullName;
+                            var fullPath = Path.Combine(destPath, fileName.EscapeName());
+
+                            await using var entryStream = entry.Open();
+                            await using var targetStream = await storageProvider.OpenWriteAsync(fullPath);
+                            await entryStream.CopyToAsync(targetStream);
+                            changedEntries.Add(ContentItemConverter.CreateChangedEntry(null, fullPath));
+                        }
                     }
                 }
-            }
+            });
 
             await PublishChangesAsync(contentType, storeId, changedEntries);
 
@@ -187,10 +190,11 @@ namespace VirtoCommerce.ContentModule.Data.Services
             var storageProvider = GetStorageProvider(contentType, storeId);
             var targetFilePath = UrlHelperExtensions.Combine(folderPath ?? "", fileName.EscapeName());
 
-            await using (var targetStream = await storageProvider.OpenWriteAsync(targetFilePath))
+            await ChangeStorageAsync(async () =>
             {
+                await using var targetStream = await storageProvider.OpenWriteAsync(targetFilePath);
                 await content.CopyToAsync(targetStream);
-            }
+            });
 
             var result = await CreateContentFile(storageProvider, targetFilePath, folderPath);
 
@@ -203,20 +207,31 @@ namespace VirtoCommerce.ContentModule.Data.Services
         public async Task CopyFileAsync(string contentType, string storeId, string srcFile, string destFile)
         {
             var storageProvider = GetStorageProvider(contentType, storeId);
-            await using (var src = await storageProvider.OpenReadAsync(srcFile))
-            await using (var dest = await storageProvider.OpenWriteAsync(destFile))
+            await ChangeStorageAsync(async () =>
             {
+                await using var src = await storageProvider.OpenReadAsync(srcFile);
+                await using var dest = await storageProvider.OpenWriteAsync(destFile);
                 await src.CopyToAsync(dest);
-            }
+            });
 
             var changedEntry = ContentItemConverter.CreateChangedEntry(null, destFile);
             await PublishChangesAsync(contentType, storeId, [changedEntry]);
         }
 
+        private static async Task ChangeStorageAsync(Func<Task> change)
+        {
+            try
+            {
+                await change();
+            }
+            finally
+            {
+                ContentCacheRegion.ExpireRegion();
+            }
+        }
+
         private Task PublishChangesAsync(string contentType, string storeId, IEnumerable<GenericChangedEntry<ContentFile>> changedEntries)
         {
-            ContentCacheRegion.ExpireRegion();
-
             var changedEvent = new ContentFileChangedEvent(contentType, storeId, changedEntries);
             return _eventPublisher.Publish(changedEvent);
         }
