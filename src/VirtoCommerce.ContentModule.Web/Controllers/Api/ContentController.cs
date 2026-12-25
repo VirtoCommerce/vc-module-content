@@ -318,17 +318,18 @@ public class ContentController(
         }
         if (destFile == null)
         {
-            var ext = Path.GetExtension(srcFile);
-            var fullFilename = Path.GetFileNameWithoutExtension(srcFile);
-            var filename = srcFile.GetFileNameWithoutLanguage();
-            var lang = srcFile.GetLanguage();
+            var (srcPath, query) = srcFile.SplitQuery();
+            var ext = Path.GetExtension(srcPath);
+            var fullFilename = Path.GetFileNameWithoutExtension(srcPath);
+            var filename = srcPath.GetFileNameWithoutLanguage();
+            var lang = srcPath.GetLanguage();
             var langSuffix = lang.IsNullOrEmpty() ? string.Empty : $".{lang}";
-            var path = srcFile.Substring(0, srcFile.Length - fullFilename.Length - ext.Length);
+            var path = srcPath.Substring(0, srcPath.Length - fullFilename.Length - ext.Length);
             var index = 0;
             do
             {
                 index++;
-                destFile = Path.Combine(path, $"{filename}_{index}{langSuffix}{ext}");
+                destFile = Path.Combine(path, $"{filename}_{index}{langSuffix}{ext}{query}");
             } while (
                 await contentService.ItemExistsAsync(contentType, storeId, publishingService.GetRelativeDraftUrl(destFile, false))
                 || await contentService.ItemExistsAsync(contentType, storeId, publishingService.GetRelativeDraftUrl(destFile, true)));

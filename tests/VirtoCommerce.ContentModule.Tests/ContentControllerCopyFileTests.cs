@@ -20,10 +20,10 @@ public class ContentControllerCopyFileTests
     [Fact]
     public async Task CopyFile_WithQueryInUrl_KeepsEarlierCopy()
     {
-        const string source = "https://acc.blob.core.windows.net/cms/a.md?sv=1&sig=2";
+        const string source = "https://acc.blob.core.windows.net/cms/a.md?sv=1&sip=1.2.3.4&sig=2";
         var contentService = new Mock<IContentService>();
         contentService
-            .Setup(x => x.ItemExistsAsync(ContentType, StoreId, "https://acc.blob.core.windows.net/cms/a_1.md-draft?sv=1&sig=2"))
+            .Setup(x => x.ItemExistsAsync(ContentType, StoreId, "https://acc.blob.core.windows.net/cms/a_1.md-draft?sv=1&sip=1.2.3.4&sig=2"))
             .ReturnsAsync(true);
         var controller = new ContentController(
             Mock.Of<IContentStatisticService>(),
@@ -37,6 +37,6 @@ public class ContentControllerCopyFileTests
 
         await controller.CopyFile(ContentType, StoreId, source, destFile: null);
 
-        contentService.Verify(x => x.CopyFileAsync(ContentType, StoreId, source, "https://acc.blob.core.windows.net/cms/a_2.md-draft?sv=1&sig=2"), Times.Once);
+        contentService.Verify(x => x.CopyFileAsync(ContentType, StoreId, source, "https://acc.blob.core.windows.net/cms/a_2.md-draft?sv=1&sip=1.2.3.4&sig=2"), Times.Once);
     }
 }

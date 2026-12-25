@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using VirtoCommerce.ContentModule.Core.Model;
 using VirtoCommerce.ContentModule.Core.Services;
+using VirtoCommerce.ContentModule.Data.Extensions;
 
 namespace VirtoCommerce.ContentModule.Data.Services;
 
@@ -79,9 +80,7 @@ public class PublishingServices(IContentService contentService) : IPublishingSer
 
     public string GetRelativeDraftUrl(string source, bool draft)
     {
-        var pathLength = GetPathLength(source);
-        var path = source[..pathLength];
-        var query = source[pathLength..];
+        var (path, query) = source.SplitQuery();
 
         if (path.EndsWith("-draft"))
         {
@@ -109,14 +108,6 @@ public class PublishingServices(IContentService contentService) : IPublishingSer
 
     public bool IsDraft(string relativeUrl)
     {
-        return relativeUrl != null && relativeUrl[..GetPathLength(relativeUrl)].EndsWith("-draft");
-    }
-
-    // In a relative url a '?' is a part of the file name
-    private static int GetPathLength(string url)
-    {
-        var queryStart = url.Contains("://") ? url.IndexOf('?') : -1;
-
-        return queryStart < 0 ? url.Length : queryStart;
+        return relativeUrl != null && relativeUrl.SplitQuery().Path.EndsWith("-draft");
     }
 }
