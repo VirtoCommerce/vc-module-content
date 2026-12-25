@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 using System.Threading;
 using System.IO;
@@ -128,17 +129,7 @@ namespace VirtoCommerce.ContentModule.Data.ExportImport
                             await reader.DeserializeArrayWithPagingAsync<ContentFolder>(_jsonSerializer, _batchSize,
                                 items =>
                                 {
-                                    try
-                                    {
-                                        foreach (var item in items)
-                                        {
-                                            SaveContentFolderRecursive(item, progressCallback);
-                                        }
-                                    }
-                                    finally
-                                    {
-                                        ContentCacheRegion.ExpireRegion();
-                                    }
+                                    SaveContentFolders(items, progressCallback);
                                     return Task.CompletedTask;
                                 }, processedCount =>
                                 {
@@ -148,6 +139,21 @@ namespace VirtoCommerce.ContentModule.Data.ExportImport
                         }
                     }
                 }
+            }
+        }
+
+        private void SaveContentFolders(IEnumerable<ContentFolder> folders, Action<ExportImportProgressInfo> progressCallback)
+        {
+            try
+            {
+                foreach (var folder in folders)
+                {
+                    SaveContentFolderRecursive(folder, progressCallback);
+                }
+            }
+            finally
+            {
+                ContentCacheRegion.ExpireRegion();
             }
         }
 
